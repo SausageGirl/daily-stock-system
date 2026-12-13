@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
 import { DataError, translateDbError } from "@/lib/errors";
-import { recentSupplierIds } from "@/lib/stock";
 import type { SaveLine } from "@/lib/stock";
 import type {
   EntryRecord,
@@ -159,20 +158,6 @@ export async function fetchSupplierInputs(supplierId: string, date: string) {
     parts: (partsRes.data ?? []).map(mapPart),
     entries: entryRes.data ? [mapEntry(entryRes.data as unknown as EntryRow)] : [],
   };
-}
-
-export async function fetchRecentSupplierIds(userId: string): Promise<string[]> {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("stock_entries")
-    .select("supplier_id, saved_at")
-    .eq("saved_by", userId)
-    .order("saved_at", { ascending: false })
-    .limit(100);
-  throwIf(error);
-  return recentSupplierIds(
-    (data ?? []).map((row) => ({ supplierId: row.supplier_id, savedAt: row.saved_at })),
-  );
 }
 
 export async function fetchInspectors(activeOnly: boolean): Promise<InspectorRecord[]> {

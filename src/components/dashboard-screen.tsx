@@ -1,31 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { DateBar } from "@/components/date-bar";
 import { SupplierDayCard } from "@/components/supplier-day-card";
 import { SupplierTabs } from "@/components/supplier-tabs";
-import { useProfile } from "@/components/shell";
-import {
-  createInspector,
-  fetchBoardInputs,
-  fetchInspectors,
-  fetchRecentSupplierIds,
-  fetchSupplierInputs,
-  saveStock,
-} from "@/lib/api";
+import { fetchBoardInputs, fetchInspectors, fetchSupplierInputs, saveStock } from "@/lib/api";
 import { bangkokDate, isBusinessDate } from "@/lib/dates";
-import { DataError } from "@/lib/errors";
 import {
   assembleBoard,
   collectSaveLines,
   daySignature,
-  QTY_RULE,
+  UNUPDATED_PARTS_NOTE,
+  viewHasEmptyQuantity,
   type SupplierDay,
 } from "@/lib/stock";
 import type { InspectorRecord } from "@/lib/types";
 
 export function DashboardScreen() {
-  const profile = useProfile();
   const [date, setDate] = useState(bangkokDate);
   const [pendingDate, setPendingDate] = useState<string | null>(null);
   const [supplierQuery, setSupplierQuery] = useState("");
@@ -34,7 +25,6 @@ export function DashboardScreen() {
   const [days, setDays] = useState<SupplierDay[]>([]);
   const [baselines, setBaselines] = useState<Record<string, string>>({});
   const [inspectors, setInspectors] = useState<InspectorRecord[]>([]);
-  const [recentIds, setRecentIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -58,18 +48,13 @@ export function DashboardScreen() {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    Promise.all([
-      fetchBoardInputs(date),
-      fetchRecentSupplierIds(profile.id),
-      fetchInspectors(true),
-    ])
-      .then(([inputs, recent, inspectorRows]) => {
+    Promise.all([fetchBoardInputs(date), fetchInspectors(true)])
+      .then(([inputs, inspectorRows]) => {
         if (cancelled) return;
         const nextDays = assembleBoard(inputs.suppliers, inputs.parts, inputs.entries);
         setDays(nextDays);
         setBaselines(Object.fromEntries(nextDays.map((day) => [day.supplierId, daySignature(day)])));
-        setRecentIds(recent);
-        setInspectors(inspectorRows);
+        setInspectors(inspectorRows.filter((inspector) => inspector.isActive));
         setConflicts({});
         setRowErrors({});
         setSavedId(null);
@@ -83,10 +68,10 @@ export function DashboardScreen() {
     return () => {
       cancelled = true;
     };
-  }, [date, profile.id]);
+  }, [date]);
 
   useEffect(() => {
-    if (tab !== "all" && tab !== "recent" && !days.some((day) => day.supplierId === tab)) {
+    if (tab !== "all" && !days.some((day) => day.supplierId === tab)) {
       setTab("all");
     }
   }, [days, tab]);
@@ -107,12 +92,10 @@ export function DashboardScreen() {
 
   const visibleDays = useMemo(() => {
     if (tab === "all") return days;
-    if (tab === "recent") {
-      const byId = new Map(days.map((day) => [day.supplierId, day]));
-      return recentIds.map((id) => byId.get(id)).filter((day): day is SupplierDay => Boolean(day));
-    }
     return days.filter((day) => day.supplierId === tab);
-  }, [days, recentIds, tab]);
+  }, [days, tab]);
+
+  const showUnupdated = !loading && viewHasEmptyQuantity(visibleDays);
 
   async function reloadSupplier(supplierId: string) {
     const inputs = await fetchSupplierInputs(supplierId, date);
@@ -149,7 +132,6 @@ export function DashboardScreen() {
         return;
       }
       await reloadSupplier(supplierId);
-      setRecentIds((ids) => [supplierId, ...ids.filter((id) => id !== supplierId)]);
       setSavedId(supplierId);
     } catch (err: unknown) {
       setRowErrors((current) => ({
@@ -161,26 +143,10 @@ export function DashboardScreen() {
     }
   }
 
-  async function addInspector(name: string): Promise<string | null> {
-    try {
-      const created = await createInspector(name);
-      setInspectors((current) =>
-        [...current, created].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
-      );
-      return null;
-    } catch (err: unknown) {
-      if (err instanceof DataError) return err.message;
-      return "The inspector could not be added.";
-    }
-  }
-
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Dashboard</h1>
-          <p className="legend mt-1">{QTY_RULE}</p>
-        </div>
+        <h1 className="text-2xl font-semibold">Dashboard</h1>
         <DateBar
           label="Stock date"
           value={date}
@@ -208,6 +174,8 @@ export function DashboardScreen() {
         />
       </label>
 
+      {showUnupdated ? <p className="unupdated-note">{UNUPDATED_PARTS_NOTE}</p> : null}
+
       {error ? (
         <p className="notice notice-error" role="alert">
           {error}
@@ -215,9 +183,6 @@ export function DashboardScreen() {
       ) : null}
       {loading ? <p>Loading stock…</p> : null}
 
-      {!loading && tab === "recent" && visibleDays.length === 0 ? (
-        <p className="card">No suppliers saved from this account yet.</p>
-      ) : null}
       {!loading && tab === "all" && days.length === 0 ? (
         <p className="card">No suppliers yet. Add one in Supplier & Part Management.</p>
       ) : null}
@@ -244,7 +209,6 @@ export function DashboardScreen() {
           onRemark={(value) => patchDay(day.supplierId, (current) => ({ ...current, remark: value }))}
           onSave={() => void save(day.supplierId)}
           onReload={() => void reloadSupplier(day.supplierId)}
-          onAddInspector={addInspector}
         />
       ))}
 

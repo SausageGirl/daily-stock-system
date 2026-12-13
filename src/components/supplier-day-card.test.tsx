@@ -1,0 +1,140 @@
+import React from "react";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { DashboardScreen } from "@/components/dashboard-screen";
+import { ManageScreen } from "@/components/manage-screen";
+import { ProfileProvider } from "@/components/shell";
+import { SupplierDayCard } from "@/components/supplier-day-card";
+import { SupplierTabs } from "@/components/supplier-tabs";
+import { UNUPDATED_PARTS_NOTE } from "@/lib/stock";
+import type { SupplierDay } from "@/lib/stock";
+import type { InspectorRecord } from "@/lib/types";
+
+const day: SupplierDay = {
+  supplierId: "s1",
+  supplierName: "ShinSung",
+  supplierActive: true,
+  sortOrder: 10,
+  entryId: "e1",
+  updatedAt: "2026-12-13T01:41:00.000Z",
+  savedAt: "2026-12-13T01:41:00.000Z",
+  savedByUsername: "staff1",
+  inspectorName: "Former Checker",
+  countTime: "08:30",
+  remark: "Morning",
+  lines: [
+    {
+      key: "p1",
+      partId: "p1",
+      partNo: "3650EY3002A",
+      partName: "Handle ขาว",
+      sectionLabel: null,
+      sortOrder: 10,
+      qty: null,
+    },
+  ],
+  drafts: { p1: "" },
+};
+
+const inspectors: InspectorRecord[] = [
+  { id: "a", name: "Tanachot", sortOrder: 10, isActive: true },
+  { id: "b", name: "Former Checker", sortOrder: 20, isActive: false },
+  { id: "c", name: "Old Name", sortOrder: 30, isActive: false },
+];
+
+function card(inspectorName = "Former Checker") {
+  return renderToStaticMarkup(
+    <SupplierDayCard
+      day={{ ...day, inspectorName }}
+      date="2026-12-13"
+      inspectors={inspectors}
+      partQuery=""
+      saving={false}
+      conflict={false}
+      justSaved={false}
+      error={null}
+      onDraft={() => undefined}
+      onInspector={() => undefined}
+      onCountTime={() => undefined}
+      onRemark={() => undefined}
+      onSave={() => undefined}
+      onReload={() => undefined}
+    />,
+  );
+}
+
+describe("dashboard layout", () => {
+  it("keeps the header as Dashboard and the supplier tabs horizontal", () => {
+    const html = renderToStaticMarkup(<DashboardScreen />);
+    assert.match(html, /<h1[^>]*>Dashboard<\/h1>/);
+    assert.equal(html.includes("Empty means not entered"), false);
+    assert.equal(html.includes(UNUPDATED_PARTS_NOTE), false);
+    assert.equal(html.includes(">Recent<"), false);
+    const tabs = renderToStaticMarkup(
+      <SupplierTabs
+        suppliers={[
+          { id: "s1", name: "ShinSung" },
+          { id: "s2", name: "Paracom" },
+        ]}
+        activeId="all"
+        query=""
+        onQuery={() => undefined}
+        onSelect={() => undefined}
+      />,
+    );
+    assert.match(tabs, /role="tablist"/);
+    assert.match(tabs, /All Suppliers/);
+    assert.match(tabs, /ShinSung/);
+    assert.equal(tabs.includes("Recent"), false);
+    assert.equal(tabs.includes("<select"), false);
+  });
+
+  it("places the saved inspector name, meta, and buttons under the table", () => {
+    const html = card();
+    const tableAt = html.indexOf("<table");
+    const updatedAt = html.indexOf("Updated By");
+    const timeAt = html.indexOf("Update Time");
+    const remarkAt = html.indexOf("Remark");
+    const lastAt = html.indexOf("Last updated");
+    const editAt = html.indexOf("Edit history");
+    const saveAt = html.indexOf(">Save<");
+    assert.ok(tableAt >= 0 && tableAt < updatedAt);
+    assert.ok(updatedAt < timeAt && timeAt < remarkAt && remarkAt < lastAt);
+    assert.ok(lastAt < editAt && editAt < saveAt);
+    assert.match(html, /justify-end/);
+    assert.equal(html.includes("Add an inspector"), false);
+    assert.match(html, /Former Checker/);
+    assert.equal(html.includes("Old Name"), false);
+    assert.match(html, /<option[^>]*>Tanachot<\/option>/);
+    assert.equal(/<option[^>]*>Former Checker<\/option>/.test(html), false);
+  });
+
+  it("selects an active saved name in the dropdown and hides inactive names", () => {
+    const html = card("Tanachot");
+    assert.match(html, /<option[^>]*selected[^>]*>Tanachot<\/option>|<option[^>]*value="Tanachot"[^>]*>/);
+    assert.equal(html.includes("Former Checker"), false);
+    assert.equal(html.includes("Old Name"), false);
+  });
+
+  it("shows the Users tab only for an admin, including a direct tab link", () => {
+    const staff = renderToStaticMarkup(
+      <ProfileProvider profile={{ id: "staff", username: "staff1", role: "staff" }}>
+        <ManageScreen initialTab="users" />
+      </ProfileProvider>,
+    );
+    assert.match(staff, /Suppliers/);
+    assert.match(staff, /Inspectors/);
+    assert.equal(staff.includes(">Users<"), false);
+    assert.equal(staff.includes("Create account"), false);
+    assert.equal(staff.includes("Accounts"), false);
+
+    const admin = renderToStaticMarkup(
+      <ProfileProvider profile={{ id: "admin", username: "boss", role: "admin" }}>
+        <ManageScreen initialTab="suppliers" />
+      </ProfileProvider>,
+    );
+    assert.match(admin, />Users</);
+    assert.equal(admin.includes("Create account"), false);
+  });
+});

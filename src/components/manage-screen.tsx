@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { ManageInspectors } from "@/components/manage-inspectors";
 import { ManageParts } from "@/components/manage-parts";
 import { ManageSuppliers } from "@/components/manage-suppliers";
 import { ManageUsers } from "@/components/manage-users";
+import { useProfile } from "@/components/shell";
 
 const TABS = [
   { id: "suppliers", label: "Suppliers" },
@@ -20,7 +21,11 @@ function isTab(value: string): value is TabId {
 }
 
 export function ManageScreen({ initialTab }: { initialTab: string }) {
-  const [tab, setTab] = useState<TabId>(isTab(initialTab) ? initialTab : "suppliers");
+  const profile = useProfile();
+  const admin = profile.role === "admin";
+  const tabs = TABS.filter((item) => item.id !== "users" || admin);
+  const opening = isTab(initialTab) && tabs.some((item) => item.id === initialTab) ? initialTab : "suppliers";
+  const [tab, setTab] = useState<TabId>(opening);
 
   return (
     <div className="flex flex-col gap-5">
@@ -31,7 +36,7 @@ export function ManageScreen({ initialTab }: { initialTab: string }) {
         </p>
       </div>
       <div className="flex gap-4 overflow-x-auto border-b border-line" role="tablist" aria-label="Management">
-        {TABS.map((item) => (
+        {tabs.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -47,7 +52,7 @@ export function ManageScreen({ initialTab }: { initialTab: string }) {
       {tab === "suppliers" ? <ManageSuppliers /> : null}
       {tab === "parts" ? <ManageParts /> : null}
       {tab === "inspectors" ? <ManageInspectors /> : null}
-      {tab === "users" ? <ManageUsers /> : null}
+      {admin && tab === "users" ? <ManageUsers /> : null}
     </div>
   );
 }

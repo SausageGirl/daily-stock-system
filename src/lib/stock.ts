@@ -196,6 +196,13 @@ export function missingFromDrafts(day: Pick<SupplierDay, "lines" | "drafts">): D
   });
 }
 
+/** Dashboard helper. Shown only when the current supplier view still has an empty quantity. */
+export const UNUPDATED_PARTS_NOTE = "*พาร์ทที่ยังไม่ได้อัพเดทสต๊อค";
+
+export function viewHasEmptyQuantity(days: Pick<SupplierDay, "lines" | "drafts">[]): boolean {
+  return days.some((day) => missingFromDrafts(day).length > 0);
+}
+
 export function filterPartLines<T extends { partNo: string; partName: string }>(
   lines: T[],
   query: string,

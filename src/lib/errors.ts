@@ -34,7 +34,7 @@ export function translateDbError(error: { message?: string; code?: string }): st
       return "A supplier with that name already exists. Restore them if they were deleted.";
     }
     if (/inspectors/i.test(message)) {
-      return "That inspector is already on the list. Restore them under Inspectors if they were deleted.";
+      return "That inspector is already on the list. Activate them under Inspectors if they are inactive.";
     }
     if (/profiles|username/i.test(message)) return "That username is already taken.";
     return "That value is already in use.";

@@ -3,11 +3,10 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { acceptQtyDraft, missingFromDrafts, type SupplierDay } from "@/lib/stock";
-import { formatBangkokDateTime } from "@/lib/dates";
 import type { InspectorRecord } from "@/lib/types";
 import { StockImageDialog } from "@/components/stock-image-dialog";
 import { StockTable } from "@/components/stock-table";
-import { imageCardFromDay } from "@/lib/stock-image";
+import { imageCardFromDay, stockImageUpdatedText } from "@/lib/stock-image";
 
 export function SupplierDayCard({
   day,
@@ -164,9 +163,7 @@ export function SupplierDayCard({
 
       <p className="text-sm">
         <span className="meta-label">Last updated </span>
-        {day.savedAt
-          ? `${formatBangkokDateTime(day.savedAt)}${day.savedByUsername ? ` by ${day.savedByUsername}` : ""}`
-          : "Not saved yet"}
+        {stockImageUpdatedText(day.savedAt, day.inspectorName).replace(/^Last updated /, "")}
       </p>
 
       {conflict ? (

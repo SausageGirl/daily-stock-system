@@ -5,7 +5,9 @@ const FONT_STACK_FALLBACK = '"IBM Plex Sans", "IBM Plex Sans Thai", "Noto Sans T
 const WIDTH = 720;
 const OUTER = 16;
 const PAD = 24;
-const HEADER_H = 118;
+function headerHeight(lineCount: number): number {
+  return lineCount <= 2 ? 96 : 118;
+}
 const TABLE_HEAD = 40;
 const SECTION_H = 34;
 const PART_MIN = 40;
@@ -102,7 +104,8 @@ export async function renderStockImage(canvas: HTMLCanvasElement, card: StockIma
   canvas.height = 16;
   const measured = measureRows(ctx, card.rows, font, cols.name);
   const rowsH = measured.reduce((sum, item) => sum + item.height, 0);
-  const logicalHeight = OUTER * 2 + HEADER_H + TABLE_HEAD + rowsH + BOTTOM;
+  const headingH = headerHeight(card.headerLines.length);
+  const logicalHeight = OUTER * 2 + headingH + TABLE_HEAD + rowsH + BOTTOM;
   let scale = 2;
   if (logicalHeight * scale > MAX_CANVAS) scale = Math.max(1, Math.floor(MAX_CANVAS / logicalHeight));
   if (WIDTH * scale > MAX_CANVAS) scale = Math.min(scale, Math.max(1, Math.floor(MAX_CANVAS / WIDTH)));
@@ -135,21 +138,29 @@ export async function renderStockImage(canvas: HTMLCanvasElement, card: StockIma
 
   const textX = PAD;
   const textMax = WIDTH - PAD * 2;
+  const headingStyle =
+    card.headerLines.length <= 2
+      ? [
+          { size: 26, weight: 700, color: "#1c1c1c", y: OUTER + 22 },
+          { size: 16, weight: 600, color: "#5e5e5e", y: OUTER + 58 },
+        ]
+      : [
+          { size: 26, weight: 700, color: "#1c1c1c", y: OUTER + 22 },
+          { size: 15, weight: 600, color: "#5e5e5e", y: OUTER + 56 },
+          { size: 14, weight: 500, color: "#5e5e5e", y: OUTER + 80 },
+        ];
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
-  ctx.fillStyle = "#1c1c1c";
-  ctx.font = `700 26px ${font}`;
-  ctx.fillText(fitLine(ctx, card.supplierName, textMax), textX, OUTER + 22);
-
-  ctx.fillStyle = "#5e5e5e";
-  ctx.font = `600 15px ${font}`;
-  ctx.fillText(fitLine(ctx, card.dateLabel, textMax), textX, OUTER + 56);
-
-  ctx.font = `500 14px ${font}`;
-  ctx.fillText(fitLine(ctx, card.updatedText, textMax), textX, OUTER + 80);
+  card.headerLines.forEach((line, index) => {
+    const style = headingStyle[index];
+    if (!style) return;
+    ctx.fillStyle = style.color;
+    ctx.font = `${style.weight} ${style.size}px ${font}`;
+    ctx.fillText(fitLine(ctx, line, textMax), textX, style.y);
+  });
 
   const tableX = PAD;
-  const tableY = OUTER + HEADER_H;
+  const tableY = OUTER + headingH;
   const tableW = innerW;
   const tableH = TABLE_HEAD + rowsH;
 

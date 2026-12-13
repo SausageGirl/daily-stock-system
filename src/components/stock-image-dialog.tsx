@@ -140,10 +140,11 @@ export function StockImageDialog({
             <h2 id="stock-image-title" className="text-lg font-semibold">
               Stock image
             </h2>
-            <p className="legend mt-1">
-              {card.supplierName} · {card.dateLabel}
-            </p>
-            <p className="text-sm">{card.updatedText}</p>
+            {card.headerLines.map((line, index) => (
+              <p key={`${index}-${line}`} className={index === 0 ? "legend mt-1" : "text-sm"}>
+                {line}
+              </p>
+            ))}
           </div>
           <button ref={closeRef} type="button" className="btn btn-small" onClick={onClose}>
             Close

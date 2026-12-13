@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { ReportBlocks } from "@/components/report-blocks";
 import { ReportScreen } from "@/components/report-screen";
 import { StockImageDialog, SupplierImagePicker } from "@/components/stock-image-dialog";
 import { imageCardFromDay } from "@/lib/stock-image";
@@ -45,6 +46,48 @@ describe("stock image dialog", () => {
     assert.equal(html.includes("Choose a supplier"), false);
     assert.equal(html.includes("Choose another supplier"), false);
     assert.equal(html.includes("<select"), false);
+  });
+
+  it("previews the report image as vendor and date, then the Updated by name", () => {
+    const html = renderToStaticMarkup(
+      <StockImageDialog
+        card={imageCardFromDay(
+          { ...day, inspectorName: "Suphreeya", savedAt: "2026-12-13T01:15:00.000Z" },
+          "2026-12-13",
+          "report",
+        )}
+        onClose={() => undefined}
+      />,
+    );
+    assert.match(html, /ShinSung : 13 Dec 2026/);
+    assert.match(html, /by Suphreeya/);
+    assert.match(html, /Save image/);
+    assert.match(html, /Send on LINE/);
+    assert.equal(html.includes("Last updated"), false);
+    assert.equal(html.includes("staff1"), false);
+  });
+
+  it("lays the report out as those same two lines", () => {
+    const html = renderToStaticMarkup(
+      <ReportBlocks
+        dateLabel="13 Dec 2026"
+        blocks={[
+          {
+            supplierId: "s1",
+            supplierName: "ShinSung",
+            sortOrder: 10,
+            updatedBy: "Suphreeya",
+            meta: [{ label: "Saved by", value: "staff1" }],
+            compared: false,
+            lines: [],
+          },
+        ]}
+      />,
+    );
+    assert.match(html, /ShinSung : 13 Dec 2026/);
+    assert.match(html, /by Suphreeya/);
+    assert.equal(html.includes("Saved by"), false);
+    assert.equal(html.includes("staff1"), false);
   });
 
   it("asks for a supplier before the preview on the report", () => {

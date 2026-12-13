@@ -88,7 +88,7 @@ export function ReportScreen({ initialDate }: { initialDate: string }) {
 
   const imageDay = days.find((day) => day.supplierId === imageSupplierId) ?? null;
   const imageCard = useMemo(
-    () => (imageDay ? imageCardFromDay(imageDay, date) : null),
+    () => (imageDay ? imageCardFromDay(imageDay, date, "report") : null),
     [imageDay, date],
   );
 
@@ -166,7 +166,9 @@ export function ReportScreen({ initialDate }: { initialDate: string }) {
       {!loading && visible.length === 0 ? (
         <p className="card">{partQuery.trim() ? "No parts match." : "Nothing to show for this date."}</p>
       ) : null}
-      {!loading && visible.length > 0 ? <ReportBlocks blocks={visible} labels={labels} /> : null}
+      {!loading && visible.length > 0 ? (
+        <ReportBlocks blocks={visible} labels={labels} dateLabel={formatBusinessDate(date)} />
+      ) : null}
 
       {imageOpen && !imageCard ? (
         <SupplierImagePicker

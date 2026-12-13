@@ -16,16 +16,24 @@ export type StockImageCard = {
   supplierName: string;
   date: string;
   dateLabel: string;
+  /** Lines painted above the part table. Dashboard has three; the report image has two. */
+  headerLines: string[];
   updatedText: string;
   rows: StockImageRow[];
 };
 
-/** Same sentence the supplier card shows under the table. */
-export function stockImageUpdatedText(savedAt: string | null, savedByUsername: string | null): string {
+/** Dashboard sentence. The person is the selected Updated by inspector, not the login that saved. */
+export function stockImageUpdatedText(savedAt: string | null, updatedBy: string | null): string {
   const when = savedAt ? formatBangkokDateTime(savedAt) : "";
   if (!when) return "Not saved yet";
-  const who = savedByUsername?.trim() ?? "";
+  const who = updatedBy?.trim() ?? "";
   return who ? `Last updated ${when} by ${who}` : `Last updated ${when}`;
+}
+
+/** Report heading and the report LINE image. Exactly these two lines. */
+export function reportImageHeader(supplierName: string, dateLabel: string, updatedBy: string | null): [string, string] {
+  const who = updatedBy?.trim() || "Not set";
+  return [`${supplierName} : ${dateLabel}`, `by ${who}`];
 }
 
 /** Quantities currently shown for this supplier, including unsaved drafts. Empty stays blank. */
@@ -61,14 +69,22 @@ export function buildStockImageRows(lines: StockImageSourceLine[]): StockImageRo
 }
 
 export function imageCardFromDay(
-  day: Pick<SupplierDay, "supplierName" | "savedAt" | "savedByUsername" | "lines" | "drafts">,
+  day: Pick<SupplierDay, "supplierName" | "savedAt" | "inspectorName" | "lines" | "drafts">,
   date: string,
+  layout: "dashboard" | "report" = "dashboard",
 ): StockImageCard {
+  const dateLabel = formatBusinessDate(date);
+  const updatedText = stockImageUpdatedText(day.savedAt, day.inspectorName);
+  const headerLines =
+    layout === "report"
+      ? reportImageHeader(day.supplierName, dateLabel, day.inspectorName)
+      : [day.supplierName, dateLabel, updatedText];
   return {
     supplierName: day.supplierName,
     date,
-    dateLabel: formatBusinessDate(date),
-    updatedText: stockImageUpdatedText(day.savedAt, day.savedByUsername),
+    dateLabel,
+    headerLines: [...headerLines],
+    updatedText,
     rows: buildStockImageRows(imageLinesFromDay(day)),
   };
 }
@@ -84,9 +100,10 @@ export function stockImageFilename(date: string, supplierName: string): string {
 }
 
 export function stockImageShareText(card: StockImageCard): { title: string; text: string } {
+  const report = card.headerLines.length === 2;
   return {
-    title: `${card.supplierName} ${card.dateLabel}`,
-    text: `${card.supplierName} · ${card.dateLabel} · ${card.updatedText}`,
+    title: report ? card.headerLines[0] : `${card.supplierName} ${card.dateLabel}`,
+    text: card.headerLines.join("\n"),
   };
 }
 

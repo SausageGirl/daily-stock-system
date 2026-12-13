@@ -153,6 +153,16 @@ export function buildSupplierDay(
   };
 }
 
+/**
+ * Dashboard entry grid. An inactive master part is omitted, including when this
+ * date already has a stock line for it. Stock History uses assembleBoard and
+ * keeps the snapshotted part number and name. A line with no part id stays.
+ */
+export function dashboardPartLines(lines: DayLine[], parts: MasterPart[]): DayLine[] {
+  const inactive = new Set(parts.filter((part) => part.isActive !== true).map((part) => part.id));
+  return lines.filter((line) => !line.partId || !inactive.has(line.partId));
+}
+
 export function assembleBoard(
   suppliers: SupplierRecord[],
   parts: MasterPart[],

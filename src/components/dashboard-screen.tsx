@@ -9,12 +9,13 @@ import { bangkokDate, isBusinessDate } from "@/lib/dates";
 import {
   assembleBoard,
   collectSaveLines,
+  dashboardPartLines,
   daySignature,
   omitUnsavedInactiveParts,
   resolveCountTime,
   type SupplierDay,
 } from "@/lib/stock";
-import type { InspectorRecord } from "@/lib/types";
+import type { InspectorRecord, MasterPart } from "@/lib/types";
 
 export function DashboardScreen() {
   const [date, setDate] = useState(bangkokDate);
@@ -22,6 +23,7 @@ export function DashboardScreen() {
   const [partQuery, setPartQuery] = useState("");
   const [tab, setTab] = useState("all");
   const [days, setDays] = useState<SupplierDay[]>([]);
+  const [parts, setParts] = useState<MasterPart[]>([]);
   const [baselines, setBaselines] = useState<Record<string, string>>({});
   const [inspectors, setInspectors] = useState<InspectorRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,6 +67,7 @@ export function DashboardScreen() {
           if (cancelled || token !== request || boardEpoch.current !== epoch) return;
           if (background && (dirtyRef.current || savingRef.current)) return;
           const nextDays = assembleBoard(inputs.suppliers, inputs.parts, inputs.entries);
+          setParts(inputs.parts);
           setDays(nextDays);
           setBaselines(Object.fromEntries(nextDays.map((day) => [day.supplierId, daySignature(day)])));
           setInspectors(inspectorRows.filter((inspector) => inspector.isActive));
@@ -127,6 +130,10 @@ export function DashboardScreen() {
   async function reloadSupplier(supplierId: string) {
     boardEpoch.current += 1;
     const inputs = await fetchSupplierInputs(supplierId, date);
+    setParts((current) => [
+      ...current.filter((part) => part.supplierId !== supplierId),
+      ...inputs.parts,
+    ]);
     const [next] = assembleBoard(inputs.suppliers, inputs.parts, inputs.entries);
     if (!next) return;
     setDays((current) => current.map((day) => (day.supplierId === supplierId ? next : day)));
@@ -225,33 +232,42 @@ export function DashboardScreen() {
           <p className="card">No suppliers yet. Add one in Supplier & Part Management.</p>
         ) : null}
 
-        {visibleDays.map((day) => (
-          <SupplierDayCard
-            key={day.supplierId}
-            day={day}
-            date={date}
-            inspectors={inspectors}
-            partQuery={partQuery}
-            saving={savingId === day.supplierId}
-            conflict={Boolean(conflicts[day.supplierId])}
-            justSaved={savedId === day.supplierId}
-            error={rowErrors[day.supplierId] ?? null}
-            onDraft={(key, value) =>
-              patchDay(day.supplierId, (current) => ({
-                ...current,
-                drafts: { ...current.drafts, [key]: value },
-              }))
-            }
-            onInspector={(name) => {
-              patchDay(day.supplierId, (current) => ({ ...current, inspectorName: name }));
-              setRowErrors((current) => ({ ...current, [day.supplierId]: null }));
-            }}
-            onCountTime={(value) => patchDay(day.supplierId, (current) => ({ ...current, countTime: value }))}
-            onRemark={(value) => patchDay(day.supplierId, (current) => ({ ...current, remark: value }))}
-            onSave={() => void save(day.supplierId)}
-            onReload={() => void reloadSupplier(day.supplierId)}
-          />
-        ))}
+        {visibleDays.map((day) => {
+          // The grid drops inactive masters. day.lines stays complete so Save still sends a snapshotted row.
+          const lines = dashboardPartLines(day.lines, parts);
+          const entryDay = {
+            ...day,
+            lines,
+            drafts: Object.fromEntries(lines.map((line) => [line.key, day.drafts[line.key] ?? ""])),
+          };
+          return (
+            <SupplierDayCard
+              key={day.supplierId}
+              day={entryDay}
+              date={date}
+              inspectors={inspectors}
+              partQuery={partQuery}
+              saving={savingId === day.supplierId}
+              conflict={Boolean(conflicts[day.supplierId])}
+              justSaved={savedId === day.supplierId}
+              error={rowErrors[day.supplierId] ?? null}
+              onDraft={(key, value) =>
+                patchDay(day.supplierId, (current) => ({
+                  ...current,
+                  drafts: { ...current.drafts, [key]: value },
+                }))
+              }
+              onInspector={(name) => {
+                patchDay(day.supplierId, (current) => ({ ...current, inspectorName: name }));
+                setRowErrors((current) => ({ ...current, [day.supplierId]: null }));
+              }}
+              onCountTime={(value) => patchDay(day.supplierId, (current) => ({ ...current, countTime: value }))}
+              onRemark={(value) => patchDay(day.supplierId, (current) => ({ ...current, remark: value }))}
+              onSave={() => void save(day.supplierId)}
+              onReload={() => void reloadSupplier(day.supplierId)}
+            />
+          );
+        })}
       </div>
 
       {pendingDate ? (

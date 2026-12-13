@@ -12,6 +12,7 @@ import {
   acceptQtyDraft,
   assembleBoard,
   collectSaveLines,
+  dashboardPartLines,
   omitUnsavedInactiveParts,
   compareLines,
   daySignature,
@@ -167,6 +168,61 @@ describe("daily stock rules", () => {
     assert.deepEqual(historical.map((line) => line.part_id), ["p1", "p2"]);
     assert.equal(historical[1].part_no, "3650EY3002G");
     assert.equal(historical[1].part_name, "Handle เทา");
+    assert.deepEqual(
+      dashboardPartLines(savedWithLine[0].lines, retired).map((line) => line.partId),
+      ["p1"],
+    );
+    assert.equal(savedWithLine[0].lines.some((line) => line.partId === "p2"), true);
+  });
+
+  it("omits inactive ShinSung tub parts from the dashboard and keeps them in the snapshot", () => {
+    const tubTd = "21cfd322-3067-4d08-8b14-636a1d8d2ded";
+    const tubTb = "091fc3b3-4f79-41fa-bc64-5f92d9afa241";
+    const masters: MasterPart[] = [
+      ...parts,
+      {
+        id: tubTd,
+        supplierId: "s1",
+        partNo: "AJQ75298110",
+        partName: "Tub Drum TD",
+        sectionLabel: null,
+        sortOrder: 80,
+        isActive: false,
+      },
+      {
+        id: tubTb,
+        supplierId: "s1",
+        partNo: "AJQ75298114",
+        partName: "Tub Drum TB",
+        sectionLabel: null,
+        sortOrder: 90,
+        isActive: false,
+      },
+    ];
+    const [saved] = assembleBoard(
+      [shin],
+      masters,
+      [
+        entry({
+          supplierId: "s1",
+          lines: [
+            { partId: "p1", partNo: "3650EY3002A", partName: "Handle ขาว", sectionLabel: null, sortOrder: 10, qty: 2 },
+            { partId: tubTd, partNo: "AJQ75298110", partName: "Tub Drum TD", sectionLabel: null, sortOrder: 80, qty: null },
+            { partId: tubTb, partNo: "AJQ75298114", partName: "Tub Drum TB", sectionLabel: null, sortOrder: 90, qty: 4 },
+          ],
+        }),
+      ],
+    );
+    assert.deepEqual(
+      saved.lines.filter((line) => line.partId === tubTd || line.partId === tubTb).map((line) => line.partNo),
+      ["AJQ75298110", "AJQ75298114"],
+    );
+    assert.equal(saved.lines.find((line) => line.partId === tubTd)?.partName, "Tub Drum TD");
+    const grid = dashboardPartLines(saved.lines, masters);
+    assert.equal(grid.some((line) => line.partNo === "AJQ75298110" || line.partNo === "AJQ75298114"), false);
+    assert.equal(grid.some((line) => line.partId === "p1"), true);
+    const [open] = assembleBoard([shin], masters, []);
+    assert.equal(open.lines.some((line) => line.partId === tubTd || line.partId === tubTb), false);
   });
 
   it("keeps the snapshot name when the master part is renamed", () => {
@@ -494,6 +550,9 @@ describe("seed and screens", () => {
     assert.match(dashboard, /text-3xl/);
     assert.match(dashboard, /resolveCountTime/);
     assert.match(dashboard, /visibilitychange/);
+    assert.match(dashboard, /dashboardPartLines/);
+    const history = readFileSync(join(root.pathname, "src/components/history-screen.tsx"), "utf8");
+    assert.equal(history.includes("dashboardPartLines"), false);
     assert.match(browserClient, /cache: "no-store"/);
     assert.equal(dashboard.includes("Recent"), false);
     assert.equal(dashboard.includes("Add an inspector"), false);

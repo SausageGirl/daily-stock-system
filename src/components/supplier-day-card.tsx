@@ -1,11 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { acceptQtyDraft, missingFromDrafts, type SupplierDay } from "@/lib/stock";
 import { formatBangkokDateTime } from "@/lib/dates";
 import type { InspectorRecord } from "@/lib/types";
+import { StockImageDialog } from "@/components/stock-image-dialog";
 import { StockTable } from "@/components/stock-table";
+import { imageCardFromDay } from "@/lib/stock-image";
 
 export function SupplierDayCard({
   day,
@@ -38,6 +40,8 @@ export function SupplierDayCard({
   onSave: () => void;
   onReload: () => void;
 }) {
+  const [imageOpen, setImageOpen] = useState(false);
+  const imageCard = useMemo(() => imageCardFromDay(day, date), [day, date]);
   const missing = missingFromDrafts(day);
   const activeInspectors = inspectors.filter((inspector) => inspector.isActive);
   const savedName = day.inspectorName.trim();
@@ -84,20 +88,34 @@ export function SupplierDayCard({
           </Link>
         </p>
       ) : (
-        <StockTable
-          title={day.supplierName}
-          lines={day.lines}
-          editable
-          disabled={saving}
-          drafts={day.drafts}
-          filterQuery={partQuery}
-          onDraft={(key, value) => {
-            const next = acceptQtyDraft(value.trim());
-            if (next === null) return;
-            onDraft(key, next);
-          }}
-        />
+        <div className="flex flex-col gap-2">
+          <div className="no-print flex justify-end">
+            <button
+              type="button"
+              className="btn btn-small"
+              aria-label={`Export image for ${day.supplierName}`}
+              onClick={() => setImageOpen(true)}
+            >
+              Export image
+            </button>
+          </div>
+          <StockTable
+            title={day.supplierName}
+            lines={day.lines}
+            editable
+            disabled={saving}
+            drafts={day.drafts}
+            filterQuery={partQuery}
+            onDraft={(key, value) => {
+              const next = acceptQtyDraft(value.trim());
+              if (next === null) return;
+              onDraft(key, next);
+            }}
+          />
+        </div>
       )}
+
+      {imageOpen ? <StockImageDialog card={imageCard} onClose={() => setImageOpen(false)} /> : null}
 
       <div className="grid gap-3 md:grid-cols-2">
         <label className="field">

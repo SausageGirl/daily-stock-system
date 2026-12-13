@@ -127,6 +127,16 @@ describe("dashboard layout", () => {
     assert.match(ready, /<textarea/);
   });
 
+  it("puts Export image at the top of the stock table without a supplier picker", () => {
+    const html = card();
+    const exportAt = html.indexOf("Export image");
+    const tableAt = html.indexOf("<table");
+    const updatedAt = html.indexOf("Updated By");
+    assert.ok(exportAt >= 0 && tableAt >= 0 && exportAt < tableAt && tableAt < updatedAt);
+    assert.equal(html.includes("Choose a supplier"), false);
+    assert.equal(html.includes("Send on LINE"), false);
+  });
+
   it("selects an active saved name in the dropdown and hides inactive names", () => {
     const html = card("Tanachot");
     assert.match(html, /<option[^>]*selected[^>]*>Tanachot<\/option>|<option[^>]*value="Tanachot"[^>]*>/);

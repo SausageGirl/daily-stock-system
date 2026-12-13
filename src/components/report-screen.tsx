@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { DateBar } from "@/components/date-bar";
 import { ReportBlocks } from "@/components/report-blocks";
+import { StockImageDialog, SupplierImagePicker } from "@/components/stock-image-dialog";
 import { fetchBoardInputs } from "@/lib/api";
 import { bangkokDate, formatBusinessDate, isBusinessDate } from "@/lib/dates";
 import { downloadText, toCsv, toExcelXml } from "@/lib/export-table";
 import { QTY_RULE, assembleBoard, type SupplierDay } from "@/lib/stock";
+import { imageCardFromDay } from "@/lib/stock-image";
 import { applyPartQuery, buildReportBlocks, sheetRows } from "@/lib/report-view";
 
 export function ReportScreen({ initialDate }: { initialDate: string }) {
@@ -18,6 +20,8 @@ export function ReportScreen({ initialDate }: { initialDate: string }) {
   const [compareDays, setCompareDays] = useState<SupplierDay[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [imageOpen, setImageOpen] = useState(false);
+  const [imageSupplierId, setImageSupplierId] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -77,6 +81,17 @@ export function ReportScreen({ initialDate }: { initialDate: string }) {
     return `lg-daily-stock-${date}${compare}.${extension}`;
   }
 
+  function closeImage() {
+    setImageOpen(false);
+    setImageSupplierId("");
+  }
+
+  const imageDay = days.find((day) => day.supplierId === imageSupplierId) ?? null;
+  const imageCard = useMemo(
+    () => (imageDay ? imageCardFromDay(imageDay, date) : null),
+    [imageDay, date],
+  );
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -100,6 +115,17 @@ export function ReportScreen({ initialDate }: { initialDate: string }) {
             }
           >
             Export Excel
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={loading || days.length === 0}
+            onClick={() => {
+              setImageSupplierId("");
+              setImageOpen(true);
+            }}
+          >
+            Export image
           </button>
           <button type="button" className="btn btn-primary" onClick={() => window.print()}>
             Print
@@ -141,6 +167,18 @@ export function ReportScreen({ initialDate }: { initialDate: string }) {
         <p className="card">{partQuery.trim() ? "No parts match." : "Nothing to show for this date."}</p>
       ) : null}
       {!loading && visible.length > 0 ? <ReportBlocks blocks={visible} labels={labels} /> : null}
+
+      {imageOpen && !imageCard ? (
+        <SupplierImagePicker
+          suppliers={days.map((day) => ({ id: day.supplierId, name: day.supplierName }))}
+          dateLabel={formatBusinessDate(date)}
+          onPick={setImageSupplierId}
+          onClose={closeImage}
+        />
+      ) : null}
+      {imageOpen && imageCard ? (
+        <StockImageDialog card={imageCard} onBack={() => setImageSupplierId("")} onClose={closeImage} />
+      ) : null}
     </div>
   );
 }

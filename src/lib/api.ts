@@ -265,8 +265,9 @@ export async function updatePart(input: {
 
 export async function setPartActive(id: string, isActive: boolean) {
   const supabase = createClient();
-  const { error } = await supabase.from("parts").update({ is_active: isActive }).eq("id", id);
+  const { data, error } = await supabase.from("parts").update({ is_active: isActive }).eq("id", id).select("id");
   throwIf(error);
+  if (!data?.length) throw new DataError("That part could not be updated. Reload and try again.");
 }
 
 export async function createInspector(name: string): Promise<InspectorRecord> {

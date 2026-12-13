@@ -14,6 +14,8 @@ export type DayLine = {
   sectionLabel: string | null;
   sortOrder: number;
   qty: number | null;
+  /** True when this row was copied from a stock line already saved for the date. */
+  savedLine?: boolean;
 };
 
 export type SupplierDay = {
@@ -71,6 +73,7 @@ function fromSnapshot(lines: SnapshotLine[]): DayLine[] {
       sectionLabel: blankToNull(line.sectionLabel),
       sortOrder: line.sortOrder,
       qty: line.qty,
+      savedLine: true,
     }));
 }
 
@@ -87,13 +90,16 @@ function fromMasters(parts: MasterPart[]): DayLine[] {
       sectionLabel: blankToNull(part.sectionLabel),
       sortOrder: part.sortOrder,
       qty: null,
+      savedLine: false,
     }));
 }
 
 /**
  * Build the grid for one supplier on one date.
  * No saved entry: active master parts, every quantity empty.
- * Saved entry: the snapshot text, plus active master parts that have no line yet.
+ * A deleted or inactive part is left out when this date has no saved line for it.
+ * Saved entry: the snapshotted part number and name, plus active master parts
+ * that have no line yet. Saved lines are not rewritten from the master.
  * Another date is never an input.
  */
 export function buildSupplierDay(
@@ -124,6 +130,7 @@ export function buildSupplierDay(
           sectionLabel: blankToNull(part.sectionLabel),
           sortOrder: maxSort,
           qty: null,
+          savedLine: false,
         });
       }
     }
@@ -144,6 +151,16 @@ export function buildSupplierDay(
     lines,
     drafts: draftsFor(lines),
   };
+}
+
+/**
+ * Dashboard entry grid. An inactive master part is omitted, including when this
+ * date already has a stock line for it. Stock History uses assembleBoard and
+ * keeps the snapshotted part number and name. A line with no part id stays.
+ */
+export function dashboardPartLines(lines: DayLine[], parts: MasterPart[]): DayLine[] {
+  const inactive = new Set(parts.filter((part) => part.isActive !== true).map((part) => part.id));
+  return lines.filter((line) => !line.partId || !inactive.has(line.partId));
 }
 
 export function assembleBoard(
@@ -287,6 +304,18 @@ export function recentSupplierIds(
     if (ids.length >= limit) break;
   }
   return ids;
+}
+
+/** Drop a deleted part that this date has not already saved. Keep a saved snapshot line. */
+export function omitUnsavedInactiveParts(
+  lines: SaveLine[],
+  dayLines: Pick<DayLine, "partId" | "savedLine">[],
+  inactiveIds: ReadonlySet<string>,
+): SaveLine[] {
+  return lines.filter((line) => {
+    if (!line.part_id || !inactiveIds.has(line.part_id)) return true;
+    return dayLines.some((item) => item.partId === line.part_id && item.savedLine === true);
+  });
 }
 
 export function collectSaveLines(

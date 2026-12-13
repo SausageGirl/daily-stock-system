@@ -49,9 +49,21 @@ export function SupplierDayCard({
 
   return (
     <section className="card flex flex-col gap-4" aria-label={day.supplierName}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-2xl font-semibold">{day.supplierName}</h2>
-        {!day.supplierActive ? <p className="text-sm text-muted">Hidden from new dates. This saved day stays.</p> : null}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-end gap-3">
+          <h2 className="text-2xl font-semibold">{day.supplierName}</h2>
+          {!day.supplierActive ? <p className="text-sm text-muted">Hidden from new dates. This saved day stays.</p> : null}
+        </div>
+        {day.lines.length > 0 ? (
+          <button
+            type="button"
+            className="btn btn-small no-print shrink-0"
+            aria-label={`Export image for ${day.supplierName}`}
+            onClick={() => setImageOpen(true)}
+          >
+            Export image
+          </button>
+        ) : null}
       </div>
 
       {missing.length > 0 ? (
@@ -88,31 +100,19 @@ export function SupplierDayCard({
           </Link>
         </p>
       ) : (
-        <div className="flex flex-col gap-2">
-          <div className="no-print flex justify-end">
-            <button
-              type="button"
-              className="btn btn-small"
-              aria-label={`Export image for ${day.supplierName}`}
-              onClick={() => setImageOpen(true)}
-            >
-              Export image
-            </button>
-          </div>
-          <StockTable
-            title={day.supplierName}
-            lines={day.lines}
-            editable
-            disabled={saving}
-            drafts={day.drafts}
-            filterQuery={partQuery}
-            onDraft={(key, value) => {
-              const next = acceptQtyDraft(value.trim());
-              if (next === null) return;
-              onDraft(key, next);
-            }}
-          />
-        </div>
+        <StockTable
+          title={day.supplierName}
+          lines={day.lines}
+          editable
+          disabled={saving}
+          drafts={day.drafts}
+          filterQuery={partQuery}
+          onDraft={(key, value) => {
+            const next = acceptQtyDraft(value.trim());
+            if (next === null) return;
+            onDraft(key, next);
+          }}
+        />
       )}
 
       {imageOpen ? <StockImageDialog card={imageCard} onClose={() => setImageOpen(false)} /> : null}

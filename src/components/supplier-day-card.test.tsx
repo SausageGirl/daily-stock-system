@@ -127,12 +127,16 @@ describe("dashboard layout", () => {
     assert.match(ready, /<textarea/);
   });
 
-  it("puts Export image at the top of the stock table without a supplier picker", () => {
+  it("puts Export image on the same line as the vendor name, aligned to the right", () => {
     const html = card();
+    assert.match(
+      html,
+      /<div class="flex items-center justify-between gap-3"><div class="flex min-w-0 flex-wrap items-end gap-3"><h2 class="text-2xl font-semibold">ShinSung<\/h2><\/div><button type="button" class="btn btn-small no-print shrink-0" aria-label="Export image for ShinSung">Export image<\/button><\/div>/,
+    );
+    const nameAt = html.indexOf(">ShinSung<");
     const exportAt = html.indexOf("Export image");
     const tableAt = html.indexOf("<table");
-    const updatedAt = html.indexOf("Updated By");
-    assert.ok(exportAt >= 0 && tableAt >= 0 && exportAt < tableAt && tableAt < updatedAt);
+    assert.ok(nameAt >= 0 && nameAt < exportAt && exportAt < tableAt);
     assert.equal(html.includes("Choose a supplier"), false);
     assert.equal(html.includes("Send on LINE"), false);
   });

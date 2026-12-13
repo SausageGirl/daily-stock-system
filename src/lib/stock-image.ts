@@ -16,13 +16,13 @@ export type StockImageCard = {
   supplierName: string;
   date: string;
   dateLabel: string;
-  /** Lines painted above the part table. Dashboard has three; the report image has two. */
-  headerLines: string[];
+  /** Exactly two lines painted above the part table: vendor : date, then by Updated by. */
+  headerLines: [string, string];
   updatedText: string;
   rows: StockImageRow[];
 };
 
-/** Dashboard sentence. The person is the selected Updated by inspector, not the login that saved. */
+/** Dashboard card meta. The person is the selected Updated by inspector, not the login that saved. */
 export function stockImageUpdatedText(savedAt: string | null, updatedBy: string | null): string {
   const when = savedAt ? formatBangkokDateTime(savedAt) : "";
   if (!when) return "Not saved yet";
@@ -30,7 +30,7 @@ export function stockImageUpdatedText(savedAt: string | null, updatedBy: string 
   return who ? `Last updated ${when} by ${who}` : `Last updated ${when}`;
 }
 
-/** Report heading and the report LINE image. Exactly these two lines. */
+/** LINE image / report identity. Exactly these two lines. */
 export function reportImageHeader(supplierName: string, dateLabel: string, updatedBy: string | null): [string, string] {
   const who = updatedBy?.trim() || "Not set";
   return [`${supplierName} : ${dateLabel}`, `by ${who}`];
@@ -71,20 +71,15 @@ export function buildStockImageRows(lines: StockImageSourceLine[]): StockImageRo
 export function imageCardFromDay(
   day: Pick<SupplierDay, "supplierName" | "savedAt" | "inspectorName" | "lines" | "drafts">,
   date: string,
-  layout: "dashboard" | "report" = "dashboard",
 ): StockImageCard {
   const dateLabel = formatBusinessDate(date);
-  const updatedText = stockImageUpdatedText(day.savedAt, day.inspectorName);
-  const headerLines =
-    layout === "report"
-      ? reportImageHeader(day.supplierName, dateLabel, day.inspectorName)
-      : [day.supplierName, dateLabel, updatedText];
+  const headerLines = reportImageHeader(day.supplierName, dateLabel, day.inspectorName);
   return {
     supplierName: day.supplierName,
     date,
     dateLabel,
-    headerLines: [...headerLines],
-    updatedText,
+    headerLines,
+    updatedText: stockImageUpdatedText(day.savedAt, day.inspectorName),
     rows: buildStockImageRows(imageLinesFromDay(day)),
   };
 }
@@ -100,9 +95,8 @@ export function stockImageFilename(date: string, supplierName: string): string {
 }
 
 export function stockImageShareText(card: StockImageCard): { title: string; text: string } {
-  const report = card.headerLines.length === 2;
   return {
-    title: report ? card.headerLines[0] : `${card.supplierName} ${card.dateLabel}`,
+    title: card.headerLines[0],
     text: card.headerLines.join("\n"),
   };
 }

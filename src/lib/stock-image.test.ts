@@ -74,27 +74,23 @@ describe("stock image card", () => {
     );
   });
 
-  it("uses the saved time and the selected Updated by name, and the draft quantity", () => {
+  it("uses the selected Updated by name and the draft quantity on the image header", () => {
     const card = imageCardFromDay(day, "2026-12-13");
     assert.equal(card.supplierName, "Ducksung");
     assert.equal(card.dateLabel, "13 Dec 2026");
     assert.equal(card.updatedText, "Last updated 13 Dec 2026, 08:15 by Tanachot");
     assert.equal(card.updatedText.includes("staff1"), false);
     assert.equal(card.updatedText.includes("Morning"), false);
-    assert.deepEqual(card.headerLines, [
-      "Ducksung",
-      "13 Dec 2026",
-      "Last updated 13 Dec 2026, 08:15 by Tanachot",
-    ]);
+    assert.deepEqual(card.headerLines, ["Ducksung : 13 Dec 2026", "by Tanachot"]);
+    assert.equal(card.headerLines.some((line) => line.includes("Last updated")), false);
+    assert.equal(card.headerLines.some((line) => line.includes("staff1")), false);
     const last = card.rows.filter((row) => row.kind === "part").at(-1);
     assert.equal(last && last.kind === "part" ? last.qty : "", "9");
   });
 
-  it("gives the report image exactly two lines, vendor and date then the Updated by name", () => {
-    const card = imageCardFromDay(day, "2026-12-13", "report");
+  it("gives dashboard and report images the same two header lines", () => {
+    const card = imageCardFromDay(day, "2026-12-13");
     assert.deepEqual(card.headerLines, ["Ducksung : 13 Dec 2026", "by Tanachot"]);
-    assert.equal(card.headerLines.some((line) => line.includes("staff1")), false);
-    assert.equal(card.headerLines.some((line) => line.includes("Last updated")), false);
     const share = stockImageShareText(card);
     assert.equal(share.title, "Ducksung : 13 Dec 2026");
     assert.equal(share.text, "Ducksung : 13 Dec 2026\nby Tanachot");
@@ -109,11 +105,11 @@ describe("stock image card", () => {
     assert.equal(stockImageFilename("2026-12-13", "Dae-A"), "lg-daily-stock-2026-12-13-dae-a.png");
     assert.equal(stockImageFilename("2026-12-13", "  "), "lg-daily-stock-2026-12-13-supplier.png");
     const share = stockImageShareText(imageCardFromDay(day, "2026-12-13"));
-    assert.equal(share.title, "Ducksung 13 Dec 2026");
-    assert.equal(share.text, "Ducksung\n13 Dec 2026\nLast updated 13 Dec 2026, 08:15 by Tanachot");
+    assert.equal(share.title, "Ducksung : 13 Dec 2026");
+    assert.equal(share.text, "Ducksung : 13 Dec 2026\nby Tanachot");
   });
 
-  it("paints the vendor, the stock date, the selected Updated by name, and the four-column table", async () => {
+  it("paints vendor : date, by Updated by, and the four-column table", async () => {
     const painted: string[] = [];
     const canvas = {
       width: 0,
@@ -150,9 +146,8 @@ describe("stock image card", () => {
     };
     await renderStockImage(canvas as unknown as HTMLCanvasElement, imageCardFromDay(day, "2026-12-13"));
     assert.deepEqual(painted, [
-      "Ducksung",
-      "13 Dec 2026",
-      "Last updated 13 Dec 2026, 08:15 by Tanachot",
+      "Ducksung : 13 Dec 2026",
+      "by Tanachot",
       "No.",
       "Part No.",
       "Part Name",
@@ -172,14 +167,10 @@ describe("stock image card", () => {
       "Housing,Gear(Lower)",
       "9",
     ]);
+    assert.equal(painted.some((line) => line.includes("Last updated")), false);
     assert.equal(painted.some((line) => line.includes("staff1")), false);
     assert.equal(painted.includes("Morning round"), false);
     assert.ok(canvas.width >= 720);
     assert.ok(canvas.height > 200);
-    painted.length = 0;
-    await renderStockImage(canvas as unknown as HTMLCanvasElement, imageCardFromDay(day, "2026-12-13", "report"));
-    assert.deepEqual(painted.slice(0, 2), ["Ducksung : 13 Dec 2026", "by Tanachot"]);
-    assert.equal(painted.some((line) => line.includes("Last updated")), false);
-    assert.equal(painted.some((line) => line.includes("staff1")), false);
   });
 });

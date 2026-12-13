@@ -88,7 +88,7 @@ export function ReportScreen({ initialDate }: { initialDate: string }) {
 
   const imageDay = days.find((day) => day.supplierId === imageSupplierId) ?? null;
   const imageCard = useMemo(
-    () => (imageDay ? imageCardFromDay(imageDay, date, "report") : null),
+    () => (imageDay ? imageCardFromDay(imageDay, date) : null),
     [imageDay, date],
   );
 

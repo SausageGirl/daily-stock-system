@@ -39,22 +39,23 @@ describe("stock image dialog", () => {
     const html = renderToStaticMarkup(
       <StockImageDialog card={imageCardFromDay(day, "2026-12-13")} onClose={() => undefined} />,
     );
-    assert.match(html, /ShinSung/);
-    assert.match(html, /Not saved yet/);
+    assert.match(html, /ShinSung : 13 Dec 2026/);
+    assert.match(html, /by Not set/);
     assert.match(html, /Save image/);
     assert.match(html, /Send on LINE/);
+    assert.equal(html.includes("Last updated"), false);
+    assert.equal(html.includes("Not saved yet"), false);
     assert.equal(html.includes("Choose a supplier"), false);
     assert.equal(html.includes("Choose another supplier"), false);
     assert.equal(html.includes("<select"), false);
   });
 
-  it("previews the report image as vendor and date, then the Updated by name", () => {
+  it("previews the image as vendor and date, then the Updated by name", () => {
     const html = renderToStaticMarkup(
       <StockImageDialog
         card={imageCardFromDay(
           { ...day, inspectorName: "Suphreeya", savedAt: "2026-12-13T01:15:00.000Z" },
           "2026-12-13",
-          "report",
         )}
         onClose={() => undefined}
       />,

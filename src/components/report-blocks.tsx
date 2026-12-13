@@ -1,0 +1,46 @@
+import { StockTable } from "@/components/stock-table";
+import { blockHeaders, type ReportBlock } from "@/lib/report";
+
+export function ReportBlocks({
+  blocks,
+  labels,
+}: {
+  blocks: ReportBlock[];
+  labels?: { a: string; b: string };
+}) {
+  if (blocks.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-5">
+      {blocks.map((block) => (
+        <section key={block.supplierId} className="card flex flex-col gap-3">
+          <h2 className="text-2xl font-semibold">{block.supplierName}</h2>
+          <dl className="grid gap-2 sm:grid-cols-2">
+            {block.meta.map((item) => (
+              <div key={`${block.supplierId}-${item.label}`}>
+                <dt className="meta-label">{item.label}</dt>
+                <dd>{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+          {block.lines.length === 0 ? (
+            <p className="legend">No parts for this supplier.</p>
+          ) : (
+            <StockTable
+              title={block.supplierName}
+              lines={block.lines.map((line) => ({
+                key: line.key,
+                partNo: line.partNo,
+                partName: line.partName,
+                sectionLabel: line.sectionLabel,
+                qty: line.qty,
+                qtyB: line.qtyB,
+              }))}
+              compareLabels={block.compared ? labels ?? null : null}
+            />
+          )}
+          <p className="sr-only">{blockHeaders(block.compared, labels).join(", ")}</p>
+        </section>
+      ))}
+    </div>
+  );
+}

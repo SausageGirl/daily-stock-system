@@ -81,6 +81,7 @@ textarea {
   background: white;
   color: #1c1c1c;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -306,6 +307,11 @@ textarea {
   font-size: 0.92rem;
 }
 
+.unupdated-note {
+  color: #A50034;
+  font-weight: 600;
+}
+
 .row-list {
   display: flex;
   flex-direction: column;
@@ -354,5 +360,36 @@ textarea {
   main {
     max-width: none !important;
     padding: 0 !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .stock-table th,
+  .stock-table td {
+    padding: 0.4rem 0.35rem;
+  }
+
+  .part-name {
+    min-width: 0;
+  }
+
+  .part-no {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .col-no {
+    width: 2rem;
+  }
+
+  .stock-table td.qty,
+  .stock-table th.qty {
+    width: 4.75rem;
+  }
+
+  .qty-input {
+    width: 100%;
+    min-width: 0;
+    font-size: 1rem;
   }
 }

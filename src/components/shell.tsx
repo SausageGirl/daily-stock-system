@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext } from "react";
@@ -12,6 +13,10 @@ export function useProfile(): Profile {
   const profile = useContext(ProfileContext);
   if (!profile) throw new Error("Profile is only available after sign-in.");
   return profile;
+}
+
+export function ProfileProvider({ profile, children }: { profile: Profile; children: React.ReactNode }) {
+  return <ProfileContext.Provider value={profile}>{children}</ProfileContext.Provider>;
 }
 
 const NAV = [
@@ -33,21 +38,24 @@ export function Shell({ profile, children }: { profile: Profile; children: React
   }
 
   return (
-    <ProfileContext.Provider value={profile}>
+    <ProfileProvider profile={profile}>
       <a className="skip-link" href="#content">
         Skip to content
       </a>
       <header className="no-print border-b border-line bg-card">
         <div className="h-1 bg-brand" />
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" className="order-1 flex items-center gap-2">
             <span className="lg-mark">LG</span>
             <span>
               <span className="block font-semibold leading-tight">Daily Stock</span>
               <span className="block text-xs text-muted">Local purchasing</span>
             </span>
           </Link>
-          <nav className="flex flex-1 gap-1 overflow-x-auto" aria-label="Main">
+          <nav
+            className="order-3 flex w-full flex-wrap gap-x-2 gap-y-1 lg:order-2 lg:w-auto lg:min-w-80 lg:flex-1 lg:flex-nowrap"
+            aria-label="Main"
+          >
             {NAV.map((item) => {
               const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               return (
@@ -62,7 +70,7 @@ export function Shell({ profile, children }: { profile: Profile; children: React
               );
             })}
           </nav>
-          <div className="ml-auto flex items-center gap-3 text-sm">
+          <div className="order-2 ml-auto flex items-center gap-3 text-sm lg:order-3">
             <span>
               <span className="font-semibold">{profile.username}</span>
               <span className="ml-2 text-muted">{profile.role === "admin" ? "Admin" : "Staff"}</span>
@@ -77,6 +85,6 @@ export function Shell({ profile, children }: { profile: Profile; children: React
       <main id="content" className="mx-auto w-full max-w-6xl px-4 py-6">
         {children}
       </main>
-    </ProfileContext.Provider>
+    </ProfileProvider>
   );
 }

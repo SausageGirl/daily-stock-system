@@ -1,3 +1,5 @@
+import React from "react";
+
 export function SupplierTabs({
   suppliers,
   activeId,
@@ -29,15 +31,6 @@ export function SupplierTabs({
       <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Suppliers">
         <button type="button" className="tab" role="tab" aria-selected={activeId === "all"} onClick={() => onSelect("all")}>
           All Suppliers
-        </button>
-        <button
-          type="button"
-          className="tab"
-          role="tab"
-          aria-selected={activeId === "recent"}
-          onClick={() => onSelect("recent")}
-        >
-          Recent
         </button>
         {visible.map((supplier) => (
           <button

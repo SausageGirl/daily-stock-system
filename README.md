@@ -7,11 +7,13 @@ Morning stock check for LG local purchasing. Staff record one quantity per part 
 - Sign in with a username and password.
 - Enter and update stock on the dashboard. Saving again the same day replaces that day and keeps the older save.
 - Add and edit suppliers, their parts, and inspector names.
-- Admins create accounts, set Staff or Admin, disable an account, and set a password.
+- Admins create accounts, set Staff or Admin, disable an account, and set a password. The Users tab is visible only to an admin.
 - Review a date, compare two dates, and open the list of saves.
 - Export the current report to Excel or CSV, or print it.
 
-Both roles can open every page. Only an admin can change accounts. There is no copy-from-yesterday action and no stock-change column.
+Both roles can open every page. Staff do not see the Users tab. Only an admin can change accounts. There is no copy-from-yesterday action and no stock-change column.
+
+Inspector names can be marked inactive. Inactive names stay off the Updated by list. Deactivating a name does not change days already saved; those days keep the inspector name from that save.
 
 Part number, part name, and section are copied onto the daily row at save time. Editing or deleting a master part does not change days already saved. Ducksung part numbers that repeat across groups stay as separate rows. The section is a heading, not a fifth column.
 

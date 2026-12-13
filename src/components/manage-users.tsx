@@ -37,6 +37,7 @@ export function ManageUsers() {
   const [passwords, setPasswords] = useState<Record<string, string>>({});
 
   useEffect(() => {
+    if (!admin) return;
     let cancelled = false;
     fetchAccounts()
       .then((items) => {
@@ -48,7 +49,7 @@ export function ManageUsers() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [admin]);
 
   async function refresh() {
     setRows(await fetchAccounts());
@@ -64,11 +65,17 @@ export function ManageUsers() {
     }
   }
 
+  if (!admin) return null;
+
   return (
-    <div className="flex flex-col gap-4">
-      <p className="legend">Only an admin can change accounts. Staff can open this page and see who has access.</p>
-      {!admin ? <p className="notice">Only an admin can change accounts.</p> : null}
-      {admin ? (
+    <div className="flex flex-col gap-10">
+      <section className="flex flex-col gap-4" aria-labelledby="accounts-heading">
+        <div>
+          <h2 id="accounts-heading" className="text-lg font-semibold">
+            Accounts
+          </h2>
+          <p className="legend mt-1">Create a username and password, set Admin or Staff, or disable an account.</p>
+        </div>
         <form
           className="grid gap-3 md:grid-cols-4"
           onSubmit={(event) => {
@@ -122,23 +129,21 @@ export function ManageUsers() {
             Create account
           </button>
         </form>
-      ) : null}
-      {error ? (
-        <p className="notice notice-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-      <div className="row-list">
-        {rows.map((row) => (
-          <div className="row-item" key={row.id}>
-            <div>
-              <p className="font-semibold">{row.username}</p>
-              <p className="text-sm text-muted">
-                {row.role === "admin" ? "Admin" : "Staff"}
-                {row.isActive ? "" : " · Disabled"}
-              </p>
-            </div>
-            {admin ? (
+        {error ? (
+          <p className="notice notice-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="row-list">
+          {rows.map((row) => (
+            <div className="row-item" key={row.id}>
+              <div>
+                <p className="font-semibold">{row.username}</p>
+                <p className="text-sm text-muted">
+                  {row.role === "admin" ? "Admin" : "Staff"}
+                  {row.isActive ? "" : " · Disabled"}
+                </p>
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 <label className="field">
                   <span className="sr-only">Role for {row.username}</span>
@@ -200,10 +205,11 @@ export function ManageUsers() {
                   Set password
                 </button>
               </div>
-            ) : null}
-          </div>
-        ))}
-      </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      {/* Further admin settings stay on this tab, after Accounts. */}
     </div>
   );
 }

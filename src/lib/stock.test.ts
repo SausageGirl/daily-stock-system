@@ -9,6 +9,7 @@ import { buildReportBlocks, sheetRows } from "@/lib/report";
 import {
   QTY_RULE,
   STOCK_COLUMNS,
+  UNUPDATED_PARTS_NOTE,
   acceptQtyDraft,
   assembleBoard,
   collectSaveLines,
@@ -19,6 +20,7 @@ import {
   missingQuantities,
   parseQty,
   recentSupplierIds,
+  viewHasEmptyQuantity,
   type SupplierDay,
 } from "@/lib/stock";
 import type { EntryRecord, MasterPart, SupplierRecord } from "@/lib/types";
@@ -198,6 +200,45 @@ describe("daily stock rules", () => {
     assert.equal(acceptQtyDraft("3a"), null);
   });
 
+  it("keeps the saved inspector name on the day", () => {
+    const [day] = assembleBoard(
+      [shin],
+      parts,
+      [
+        entry({
+          supplierId: "s1",
+          inspectorName: "Former Checker",
+          lines: [
+            { partId: "p1", partNo: "3650EY3002A", partName: "Handle ขาว", sectionLabel: null, sortOrder: 10, qty: 2 },
+          ],
+        }),
+      ],
+    );
+    assert.equal(day.inspectorName, "Former Checker");
+  });
+
+  it("flags a view when any quantity is still empty and ignores zero", () => {
+    const [emptyDay] = assembleBoard([shin], parts, []);
+    const [filledDay] = assembleBoard(
+      [shin],
+      parts,
+      [
+        entry({
+          supplierId: "s1",
+          lines: [
+            { partId: "p1", partNo: "3650EY3002A", partName: "Handle ขาว", sectionLabel: null, sortOrder: 10, qty: 0 },
+            { partId: "p2", partNo: "3650EY3002G", partName: "Handle เทา", sectionLabel: null, sortOrder: 20, qty: 4 },
+          ],
+        }),
+      ],
+    );
+    assert.equal(viewHasEmptyQuantity([emptyDay]), true);
+    assert.equal(viewHasEmptyQuantity([filledDay]), false);
+    assert.equal(viewHasEmptyQuantity([filledDay, emptyDay]), true);
+    assert.equal(viewHasEmptyQuantity([]), false);
+    assert.equal(UNUPDATED_PARTS_NOTE, "*พาร์ทที่ยังไม่ได้อัพเดทสต๊อค");
+  });
+
   it("treats a typed quantity as unsaved and recent suppliers by latest save", () => {
     const [day] = assembleBoard([shin], parts, []);
     const baseline = daySignature(day);
@@ -355,5 +396,33 @@ describe("seed and screens", () => {
     assert.equal(/copy previous/i.test(source), false);
     assert.equal(/\bdelta\b/i.test(source), false);
     assert.equal(source.includes(QTY_RULE) || source.includes("QTY_RULE"), true);
+    const dashboard = readFileSync(join(root.pathname, "src/components/dashboard-screen.tsx"), "utf8");
+    const card = readFileSync(join(root.pathname, "src/components/supplier-day-card.tsx"), "utf8");
+    const tabs = readFileSync(join(root.pathname, "src/components/supplier-tabs.tsx"), "utf8");
+    const manage = readFileSync(join(root.pathname, "src/components/manage-screen.tsx"), "utf8");
+    const inspectors = readFileSync(join(root.pathname, "src/components/manage-inspectors.tsx"), "utf8");
+    const users = readFileSync(join(root.pathname, "src/components/manage-users.tsx"), "utf8");
+    const css = readFileSync(join(root.pathname, "src/app/globals.css"), "utf8");
+    assert.equal(dashboard.includes("QTY_RULE"), false);
+    assert.equal(dashboard.includes("Empty means not entered"), false);
+    assert.equal(dashboard.includes("UNUPDATED_PARTS_NOTE"), true);
+    assert.equal(dashboard.includes("Recent"), false);
+    assert.equal(dashboard.includes("Add an inspector"), false);
+    assert.equal(dashboard.includes("fetchRecentSupplierIds"), false);
+    assert.equal(tabs.includes("Recent"), false);
+    assert.equal(card.includes("Add an inspector"), false);
+    assert.equal(card.includes("justify-end"), true);
+    assert.match(card, /Edit history/);
+    assert.match(manage, /profile\.role === "admin"/);
+    assert.match(manage, /admin && tab === "users"/);
+    assert.match(inspectors, /Deactivate/);
+    assert.match(inspectors, /Inactive/);
+    assert.equal(inspectors.includes(">Delete<"), false);
+    assert.match(users, /Accounts/);
+    assert.equal(users.includes("Staff can open this page"), false);
+    assert.match(css, /#A50034/);
+    const api = readFileSync(join(root.pathname, "src/lib/api.ts"), "utf8");
+    assert.match(api, /from\("inspectors"\)\.update\(\{ is_active: isActive \}\)/);
+    assert.equal(api.includes("fetchRecentSupplierIds"), false);
   });
 });

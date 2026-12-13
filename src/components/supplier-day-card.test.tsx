@@ -83,10 +83,13 @@ describe("dashboard layout", () => {
       />,
     );
     assert.match(tabs, /role="tablist"/);
+    assert.match(tabs, /<span>Supplier<\/span>/);
+    assert.ok(tabs.indexOf(">Supplier<") < tabs.indexOf('role="tablist"'));
     assert.match(tabs, /All Suppliers/);
     assert.match(tabs, /ShinSung/);
     assert.equal(tabs.includes("Recent"), false);
     assert.equal(tabs.includes("Search suppliers"), false);
+    assert.equal(tabs.includes("<input"), false);
     assert.equal(tabs.includes("<select"), false);
   });
 
@@ -112,7 +115,7 @@ describe("dashboard layout", () => {
 
   it("blocks save until an active inspector is selected and leaves time and remark optional", () => {
     const blocked = card("Former Checker", "");
-    assert.match(blocked, /Select Updated by before saving/);
+    assert.equal(blocked.includes("Select Updated by before saving"), false);
     assert.match(blocked, /<button[^>]*disabled[^>]*data-testid="save-stock"/);
     assert.match(blocked, /class="hidden lg:block"/);
     assert.match(blocked, /Not entered \(1\)/);

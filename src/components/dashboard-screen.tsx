@@ -108,10 +108,7 @@ export function DashboardScreen() {
     if (!day) return;
     const inspectorName = day.inspectorName.trim();
     const inspectorSelected = inspectorName !== "" && inspectors.some((inspector) => inspector.name === inspectorName);
-    if (!inspectorSelected) {
-      setRowErrors((current) => ({ ...current, [supplierId]: "Select Updated by before saving." }));
-      return;
-    }
+    if (!inspectorSelected) return;
     const collected = collectSaveLines(day);
     if (!collected.ok) {
       setRowErrors((current) => ({ ...current, [supplierId]: collected.message }));

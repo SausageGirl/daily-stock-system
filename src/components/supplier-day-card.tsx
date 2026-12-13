@@ -42,7 +42,6 @@ export function SupplierDayCard({
   const activeInspectors = inspectors.filter((inspector) => inspector.isActive);
   const savedName = day.inspectorName.trim();
   const savedIsListed = savedName !== "" && activeInspectors.some((inspector) => inspector.name === savedName);
-  const updatedByMessageId = `updated-by-${day.supplierId}`;
 
   return (
     <section className="card flex flex-col gap-4" aria-label={day.supplierName}>
@@ -108,8 +107,6 @@ export function SupplierDayCard({
             className="select"
             value={savedIsListed ? savedName : ""}
             disabled={saving}
-            aria-invalid={savedIsListed ? undefined : true}
-            aria-describedby={savedIsListed ? undefined : updatedByMessageId}
             onChange={(event) => {
               const next = event.target.value;
               if (next === "" && savedName && !savedIsListed) return;
@@ -123,11 +120,6 @@ export function SupplierDayCard({
               </option>
             ))}
           </select>
-          {savedIsListed ? null : (
-            <p id={updatedByMessageId} className="notice notice-error">
-              Select Updated by before saving.
-            </p>
-          )}
         </label>
         <label className="field">
           <span>Update Time</span>
@@ -184,7 +176,6 @@ export function SupplierDayCard({
           disabled={saving || !savedIsListed}
           onClick={onSave}
           data-testid="save-stock"
-          aria-describedby={savedIsListed ? undefined : updatedByMessageId}
         >
           {saving ? "Saving…" : "Save"}
         </button>

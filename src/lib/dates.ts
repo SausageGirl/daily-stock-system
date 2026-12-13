@@ -10,6 +10,20 @@ export function bangkokDate(now = new Date()): string {
   }).format(now);
 }
 
+/** Clock time in Asia/Bangkok as HH:MM (24-hour). */
+export function bangkokTime(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: BANGKOK,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const hour = parts.find((part) => part.type === "hour")?.value ?? "00";
+  const minute = parts.find((part) => part.type === "minute")?.value ?? "00";
+  const hh = hour === "24" ? "00" : hour.padStart(2, "0");
+  return `${hh}:${minute.padStart(2, "0")}`;
+}
+
 export function isBusinessDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);

@@ -1,3 +1,4 @@
+import { bangkokTime } from "@/lib/dates";
 import type { EntryRecord, MasterPart, SnapshotLine, SupplierRecord } from "@/lib/types";
 
 /** Column order shared by Dashboard, History, and Report. */
@@ -163,6 +164,11 @@ export function normalizeCountTime(value: string | null): string {
   return match ? match[1] : "";
 }
 
+/** Keep a typed update time. An empty time becomes the current Asia/Bangkok clock time. */
+export function resolveCountTime(value: string, now = new Date()): string {
+  return normalizeCountTime(value) || bangkokTime(now);
+}
+
 export function parseQty(
   raw: string,
 ): { ok: true; qty: number | null } | { ok: false; message: string } {
@@ -194,13 +200,6 @@ export function missingFromDrafts(day: Pick<SupplierDay, "lines" | "drafts">): D
     const parsed = parseQty(day.drafts[line.key] ?? "");
     return parsed.ok && parsed.qty === null;
   });
-}
-
-/** Dashboard helper. Shown only when the current supplier view still has an empty quantity. */
-export const UNUPDATED_PARTS_NOTE = "*พาร์ทที่ยังไม่ได้อัพเดทสต๊อค";
-
-export function viewHasEmptyQuantity(days: Pick<SupplierDay, "lines" | "drafts">[]): boolean {
-  return days.some((day) => missingFromDrafts(day).length > 0);
 }
 
 export function filterPartLines<T extends { partNo: string; partName: string }>(

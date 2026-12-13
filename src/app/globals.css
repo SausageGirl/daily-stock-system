@@ -307,11 +307,6 @@ textarea {
   font-size: 0.92rem;
 }
 
-.unupdated-note {
-  color: #A50034;
-  font-weight: 600;
-}
-
 .row-list {
   display: flex;
   flex-direction: column;

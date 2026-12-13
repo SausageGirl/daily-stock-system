@@ -10,8 +10,7 @@ import {
   assembleBoard,
   collectSaveLines,
   daySignature,
-  UNUPDATED_PARTS_NOTE,
-  viewHasEmptyQuantity,
+  resolveCountTime,
   type SupplierDay,
 } from "@/lib/stock";
 import type { InspectorRecord } from "@/lib/types";
@@ -19,7 +18,6 @@ import type { InspectorRecord } from "@/lib/types";
 export function DashboardScreen() {
   const [date, setDate] = useState(bangkokDate);
   const [pendingDate, setPendingDate] = useState<string | null>(null);
-  const [supplierQuery, setSupplierQuery] = useState("");
   const [partQuery, setPartQuery] = useState("");
   const [tab, setTab] = useState("all");
   const [days, setDays] = useState<SupplierDay[]>([]);
@@ -95,8 +93,6 @@ export function DashboardScreen() {
     return days.filter((day) => day.supplierId === tab);
   }, [days, tab]);
 
-  const showUnupdated = !loading && viewHasEmptyQuantity(visibleDays);
-
   async function reloadSupplier(supplierId: string) {
     const inputs = await fetchSupplierInputs(supplierId, date);
     const [next] = assembleBoard(inputs.suppliers, inputs.parts, inputs.entries);
@@ -110,10 +106,20 @@ export function DashboardScreen() {
   async function save(supplierId: string) {
     const day = days.find((item) => item.supplierId === supplierId);
     if (!day) return;
+    const inspectorName = day.inspectorName.trim();
+    const inspectorSelected = inspectorName !== "" && inspectors.some((inspector) => inspector.name === inspectorName);
+    if (!inspectorSelected) {
+      setRowErrors((current) => ({ ...current, [supplierId]: "Select Updated by before saving." }));
+      return;
+    }
     const collected = collectSaveLines(day);
     if (!collected.ok) {
       setRowErrors((current) => ({ ...current, [supplierId]: collected.message }));
       return;
+    }
+    const countTime = resolveCountTime(day.countTime);
+    if (countTime !== day.countTime) {
+      setDays((current) => current.map((item) => (item.supplierId === supplierId ? { ...item, countTime } : item)));
     }
     setSavingId(supplierId);
     setRowErrors((current) => ({ ...current, [supplierId]: null }));
@@ -122,8 +128,8 @@ export function DashboardScreen() {
         supplierId,
         date,
         expectedUpdatedAt: day.updatedAt,
-        inspectorName: day.inspectorName,
-        countTime: day.countTime,
+        inspectorName,
+        countTime,
         remark: day.remark,
         lines: collected.lines,
       });
@@ -144,9 +150,11 @@ export function DashboardScreen() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
+    <div className="relative flex flex-col">
+      <h1 className="sticky top-0 z-20 -mx-4 bg-paper px-4 py-2 text-3xl font-semibold print:static md:pr-96">
+        Dashboard
+      </h1>
+      <div className="z-30 mt-4 md:absolute md:top-0 md:right-0 md:mt-0">
         <DateBar
           label="Stock date"
           value={date}
@@ -155,62 +163,63 @@ export function DashboardScreen() {
         />
       </div>
 
-      <SupplierTabs
-        suppliers={days.map((day) => ({ id: day.supplierId, name: day.supplierName }))}
-        activeId={tab}
-        query={supplierQuery}
-        onQuery={setSupplierQuery}
-        onSelect={setTab}
-      />
-
-      <label className="field max-w-sm">
-        <span>Part</span>
-        <input
-          className="input"
-          value={partQuery}
-          placeholder="Search part no. or name"
-          onChange={(event) => setPartQuery(event.target.value)}
-          aria-label="Search part number or name"
+      <div className="mt-5 flex flex-col gap-5 md:mt-12">
+        <SupplierTabs
+          suppliers={days.map((day) => ({ id: day.supplierId, name: day.supplierName }))}
+          activeId={tab}
+          onSelect={setTab}
         />
-      </label>
 
-      {showUnupdated ? <p className="unupdated-note">{UNUPDATED_PARTS_NOTE}</p> : null}
+        <label className="field max-w-sm">
+          <span>Part</span>
+          <input
+            className="input"
+            value={partQuery}
+            placeholder="Search part no. or name"
+            onChange={(event) => setPartQuery(event.target.value)}
+            aria-label="Search part number or name"
+          />
+        </label>
 
-      {error ? (
-        <p className="notice notice-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {loading ? <p>Loading stock…</p> : null}
+        {error ? (
+          <p className="notice notice-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {loading ? <p>Loading stock…</p> : null}
 
-      {!loading && tab === "all" && days.length === 0 ? (
-        <p className="card">No suppliers yet. Add one in Supplier & Part Management.</p>
-      ) : null}
+        {!loading && tab === "all" && days.length === 0 ? (
+          <p className="card">No suppliers yet. Add one in Supplier & Part Management.</p>
+        ) : null}
 
-      {visibleDays.map((day) => (
-        <SupplierDayCard
-          key={day.supplierId}
-          day={day}
-          date={date}
-          inspectors={inspectors}
-          partQuery={partQuery}
-          saving={savingId === day.supplierId}
-          conflict={Boolean(conflicts[day.supplierId])}
-          justSaved={savedId === day.supplierId}
-          error={rowErrors[day.supplierId] ?? null}
-          onDraft={(key, value) =>
-            patchDay(day.supplierId, (current) => ({
-              ...current,
-              drafts: { ...current.drafts, [key]: value },
-            }))
-          }
-          onInspector={(name) => patchDay(day.supplierId, (current) => ({ ...current, inspectorName: name }))}
-          onCountTime={(value) => patchDay(day.supplierId, (current) => ({ ...current, countTime: value }))}
-          onRemark={(value) => patchDay(day.supplierId, (current) => ({ ...current, remark: value }))}
-          onSave={() => void save(day.supplierId)}
-          onReload={() => void reloadSupplier(day.supplierId)}
-        />
-      ))}
+        {visibleDays.map((day) => (
+          <SupplierDayCard
+            key={day.supplierId}
+            day={day}
+            date={date}
+            inspectors={inspectors}
+            partQuery={partQuery}
+            saving={savingId === day.supplierId}
+            conflict={Boolean(conflicts[day.supplierId])}
+            justSaved={savedId === day.supplierId}
+            error={rowErrors[day.supplierId] ?? null}
+            onDraft={(key, value) =>
+              patchDay(day.supplierId, (current) => ({
+                ...current,
+                drafts: { ...current.drafts, [key]: value },
+              }))
+            }
+            onInspector={(name) => {
+              patchDay(day.supplierId, (current) => ({ ...current, inspectorName: name }));
+              setRowErrors((current) => ({ ...current, [day.supplierId]: null }));
+            }}
+            onCountTime={(value) => patchDay(day.supplierId, (current) => ({ ...current, countTime: value }))}
+            onRemark={(value) => patchDay(day.supplierId, (current) => ({ ...current, remark: value }))}
+            onSave={() => void save(day.supplierId)}
+            onReload={() => void reloadSupplier(day.supplierId)}
+          />
+        ))}
+      </div>
 
       {pendingDate ? (
         <div className="dialog-backdrop" role="presentation">

@@ -9,7 +9,6 @@ import { buildReportBlocks, sheetRows } from "@/lib/report";
 import {
   QTY_RULE,
   STOCK_COLUMNS,
-  UNUPDATED_PARTS_NOTE,
   acceptQtyDraft,
   assembleBoard,
   collectSaveLines,
@@ -20,7 +19,7 @@ import {
   missingQuantities,
   parseQty,
   recentSupplierIds,
-  viewHasEmptyQuantity,
+  resolveCountTime,
   type SupplierDay,
 } from "@/lib/stock";
 import type { EntryRecord, MasterPart, SupplierRecord } from "@/lib/types";
@@ -217,26 +216,13 @@ describe("daily stock rules", () => {
     assert.equal(day.inspectorName, "Former Checker");
   });
 
-  it("flags a view when any quantity is still empty and ignores zero", () => {
-    const [emptyDay] = assembleBoard([shin], parts, []);
-    const [filledDay] = assembleBoard(
-      [shin],
-      parts,
-      [
-        entry({
-          supplierId: "s1",
-          lines: [
-            { partId: "p1", partNo: "3650EY3002A", partName: "Handle ขาว", sectionLabel: null, sortOrder: 10, qty: 0 },
-            { partId: "p2", partNo: "3650EY3002G", partName: "Handle เทา", sectionLabel: null, sortOrder: 20, qty: 4 },
-          ],
-        }),
-      ],
-    );
-    assert.equal(viewHasEmptyQuantity([emptyDay]), true);
-    assert.equal(viewHasEmptyQuantity([filledDay]), false);
-    assert.equal(viewHasEmptyQuantity([filledDay, emptyDay]), true);
-    assert.equal(viewHasEmptyQuantity([]), false);
-    assert.equal(UNUPDATED_PARTS_NOTE, "*พาร์ทที่ยังไม่ได้อัพเดทสต๊อค");
+  it("defaults an empty update time to the current Bangkok time and keeps a typed time", () => {
+    const now = new Date("2026-12-13T13:41:00.000Z");
+    assert.equal(resolveCountTime("", now), "20:41");
+    assert.equal(resolveCountTime("   ", now), "20:41");
+    assert.equal(resolveCountTime("08:30", now), "08:30");
+    assert.equal(resolveCountTime("08:30:00", now), "08:30");
+    assert.equal(resolveCountTime("", new Date("2026-12-13T17:05:00.000Z")), "00:05");
   });
 
   it("treats a typed quantity as unsaved and recent suppliers by latest save", () => {
@@ -405,11 +391,25 @@ describe("seed and screens", () => {
     const css = readFileSync(join(root.pathname, "src/app/globals.css"), "utf8");
     assert.equal(dashboard.includes("QTY_RULE"), false);
     assert.equal(dashboard.includes("Empty means not entered"), false);
-    assert.equal(dashboard.includes("UNUPDATED_PARTS_NOTE"), true);
+    assert.equal(dashboard.includes("UNUPDATED_PARTS_NOTE"), false);
+    assert.equal(dashboard.includes("unupdated-note"), false);
+    assert.equal(dashboard.includes("*พาร์ทที่ยังไม่ได้อัพเดทสต๊อค"), false);
+    assert.equal(dashboard.includes("Search suppliers"), false);
+    assert.equal(dashboard.includes("Filter suppliers"), false);
+    assert.match(dashboard, /sticky/);
+    assert.match(dashboard, /text-3xl/);
+    assert.match(dashboard, /resolveCountTime/);
     assert.equal(dashboard.includes("Recent"), false);
     assert.equal(dashboard.includes("Add an inspector"), false);
     assert.equal(dashboard.includes("fetchRecentSupplierIds"), false);
     assert.equal(tabs.includes("Recent"), false);
+    assert.equal(tabs.includes("Search suppliers"), false);
+    assert.equal(tabs.includes("Filter suppliers"), false);
+    assert.equal(tabs.includes("<select"), false);
+    assert.match(tabs, /All Suppliers/);
+    assert.match(card, /hidden lg:block[\s\S]*Not entered/);
+    assert.match(card, /Select Updated by before saving/);
+    assert.equal(css.includes("unupdated-note"), false);
     assert.equal(card.includes("Add an inspector"), false);
     assert.equal(card.includes("justify-end"), true);
     assert.match(card, /Edit history/);
@@ -420,7 +420,6 @@ describe("seed and screens", () => {
     assert.equal(inspectors.includes(">Delete<"), false);
     assert.match(users, /Accounts/);
     assert.equal(users.includes("Staff can open this page"), false);
-    assert.match(css, /#A50034/);
     const api = readFileSync(join(root.pathname, "src/lib/api.ts"), "utf8");
     assert.match(api, /from\("inspectors"\)\.update\(\{ is_active: isActive \}\)/);
     assert.equal(api.includes("fetchRecentSupplierIds"), false);

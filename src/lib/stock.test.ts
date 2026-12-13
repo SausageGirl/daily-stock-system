@@ -406,9 +406,12 @@ describe("seed and screens", () => {
     assert.equal(tabs.includes("Search suppliers"), false);
     assert.equal(tabs.includes("Filter suppliers"), false);
     assert.equal(tabs.includes("<select"), false);
+    assert.match(tabs, />Supplier</);
     assert.match(tabs, /All Suppliers/);
+    assert.equal(tabs.includes("<input"), false);
     assert.match(card, /hidden lg:block[\s\S]*Not entered/);
-    assert.match(card, /Select Updated by before saving/);
+    assert.equal(card.includes("Select Updated by before saving"), false);
+    assert.equal(dashboard.includes("Select Updated by before saving"), false);
     assert.equal(css.includes("unupdated-note"), false);
     assert.equal(card.includes("Add an inspector"), false);
     assert.equal(card.includes("justify-end"), true);

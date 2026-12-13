@@ -1,0 +1,358 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #a50034;
+  --color-brand-dark: #7c0027;
+  --color-ink: #1c1c1c;
+  --color-muted: #5e5e5e;
+  --color-line: #dcdcdc;
+  --color-paper: #f3f3f3;
+  --color-card: #ffffff;
+}
+
+body {
+  font-family: var(--font-plex), var(--font-plex-thai), "Noto Sans Thai", Tahoma, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid #a50034;
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -3rem;
+  background: white;
+  padding: 0.4rem 0.7rem;
+  z-index: 50;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+.lg-mark {
+  background: #a50034;
+  color: white;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.4rem 0.45rem;
+  line-height: 1;
+}
+
+.nav-link {
+  color: #3a3a3a;
+  font-weight: 600;
+  padding: 0.45rem 0.55rem;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.nav-link[aria-current="page"] {
+  color: #a50034;
+  border-bottom-color: #a50034;
+}
+
+.card {
+  background: white;
+  border: 1px solid #e4e4e4;
+  border-radius: 0.9rem;
+  padding: 1rem 1rem 1.15rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 0.65rem;
+  border: 1px solid #d0d0d0;
+  background: white;
+  color: #1c1c1c;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: #a50034;
+  border-color: #a50034;
+  color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #7c0027;
+}
+
+.btn-danger {
+  background: white;
+  border-color: #a50034;
+  color: #a50034;
+}
+
+.btn-small {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.9rem;
+}
+
+.input,
+.select,
+.textarea,
+.date-input {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid #d0d0d0;
+  border-radius: 0.65rem;
+  padding: 0.5rem 0.75rem;
+  background: white;
+  color: #1c1c1c;
+}
+
+.date-input {
+  min-height: 3rem;
+  font-size: 1.125rem;
+  max-width: 16rem;
+}
+
+.textarea {
+  min-height: 4.5rem;
+  resize: vertical;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.field span,
+.meta-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #3a3a3a;
+}
+
+.tab {
+  border: 1px solid #e0e0e0;
+  background: white;
+  color: #1c1c1c;
+  border-radius: 999px;
+  padding: 0.5rem 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  background: #a50034;
+  border-color: #a50034;
+  color: white;
+}
+
+.page-tab {
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 0.55rem 0.2rem;
+  font-weight: 600;
+  color: #5e5e5e;
+  cursor: pointer;
+}
+
+.page-tab[aria-selected="true"] {
+  color: #a50034;
+  border-bottom-color: #a50034;
+}
+
+.notice {
+  border-radius: 0.7rem;
+  padding: 0.75rem 0.9rem;
+  background: #f6f6f6;
+  color: #1c1c1c;
+}
+
+.notice-error {
+  background: #fdecef;
+  color: #7c0027;
+}
+
+.notice-ok {
+  background: #eef6ee;
+  color: #145214;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 40;
+}
+
+.dialog {
+  background: white;
+  border-radius: 0.9rem;
+  max-width: 28rem;
+  width: 100%;
+  padding: 1.25rem;
+}
+
+.stock-wrap {
+  overflow-x: auto;
+}
+
+.stock-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-table th,
+.stock-table td {
+  border-bottom: 1px solid #e4e4e4;
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.stock-table thead th {
+  background: #f6f6f6;
+  color: #5e5e5e;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.stock-table .section-row th {
+  background: #f8eef1;
+  color: #a50034;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.col-no {
+  width: 3.5rem;
+  color: #5e5e5e;
+}
+
+.part-no {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.part-name {
+  min-width: 10rem;
+}
+
+.stock-table td.qty,
+.stock-table th.qty {
+  text-align: right;
+  width: 9rem;
+}
+
+.qty-missing {
+  background: #f7f7f7;
+}
+
+.qty-input {
+  width: 6.75rem;
+  min-height: 2.75rem;
+  border: 1px solid #d0d0d0;
+  border-radius: 0.55rem;
+  padding: 0.35rem 0.6rem;
+  text-align: right;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  background: white;
+}
+
+.qty-input.is-empty {
+  background: #fafafa;
+}
+
+.qty-input:focus {
+  border-color: #a50034;
+  box-shadow: 0 0 0 3px rgb(165 0 52 / 0.15);
+  outline: none;
+}
+
+.legend {
+  color: #5e5e5e;
+  font-size: 0.92rem;
+}
+
+.row-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.row-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #e4e4e4;
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  background: white;
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  body {
+    background: white;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .card {
+    border: none;
+    padding: 0 0 1rem;
+    break-inside: auto;
+  }
+
+  .stock-table tr {
+    break-inside: avoid;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+}

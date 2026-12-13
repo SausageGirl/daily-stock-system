@@ -183,7 +183,8 @@ export async function renderStockImage(canvas: HTMLCanvasElement, card: StockIma
   ctx.fillText(STOCK_IMAGE_COLUMNS[3], qtyRight, headY);
 
   let y = tableY + TABLE_HEAD;
-  for (const item of measured) {
+  measured.forEach((item, index) => {
+    const last = index === measured.length - 1;
     if (item.row.kind === "section") {
       ctx.fillStyle = "#f8eef1";
       ctx.fillRect(tableX + 1, y, tableW - 2, item.height);
@@ -193,12 +194,14 @@ export async function renderStockImage(canvas: HTMLCanvasElement, card: StockIma
       ctx.textBaseline = "middle";
       ctx.fillText(fitLine(ctx, item.row.label, tableW - 24), tableX + 12, y + item.height / 2);
     } else {
-      ctx.strokeStyle = "#e4e4e4";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(tableX, y + item.height);
-      ctx.lineTo(tableX + tableW, y + item.height);
-      ctx.stroke();
+      if (!last) {
+        ctx.strokeStyle = "#e4e4e4";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(tableX, y + item.height);
+        ctx.lineTo(tableX + tableW, y + item.height);
+        ctx.stroke();
+      }
 
       const mid = y + item.height / 2;
       ctx.textBaseline = "middle";
@@ -225,5 +228,5 @@ export async function renderStockImage(canvas: HTMLCanvasElement, card: StockIma
       ctx.fillText(item.row.qty, qtyRight, mid);
     }
     y += item.height;
-  }
+  });
 }

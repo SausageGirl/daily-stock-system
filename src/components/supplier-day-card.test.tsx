@@ -7,7 +7,6 @@ import { ManageScreen } from "@/components/manage-screen";
 import { ProfileProvider } from "@/components/shell";
 import { SupplierDayCard } from "@/components/supplier-day-card";
 import { SupplierTabs } from "@/components/supplier-tabs";
-import { UNUPDATED_PARTS_NOTE } from "@/lib/stock";
 import type { SupplierDay } from "@/lib/stock";
 import type { InspectorRecord } from "@/lib/types";
 
@@ -43,10 +42,10 @@ const inspectors: InspectorRecord[] = [
   { id: "c", name: "Old Name", sortOrder: 30, isActive: false },
 ];
 
-function card(inspectorName = "Former Checker") {
+function card(inspectorName = "Former Checker", countTime = "08:30") {
   return renderToStaticMarkup(
     <SupplierDayCard
-      day={{ ...day, inspectorName }}
+      day={{ ...day, inspectorName, countTime }}
       date="2026-12-13"
       inspectors={inspectors}
       partQuery=""
@@ -67,9 +66,11 @@ function card(inspectorName = "Former Checker") {
 describe("dashboard layout", () => {
   it("keeps the header as Dashboard and the supplier tabs horizontal", () => {
     const html = renderToStaticMarkup(<DashboardScreen />);
-    assert.match(html, /<h1[^>]*>Dashboard<\/h1>/);
+    assert.match(html, /<h1[^>]*sticky[^>]*text-3xl[^>]*>Dashboard<\/h1>/);
     assert.equal(html.includes("Empty means not entered"), false);
-    assert.equal(html.includes(UNUPDATED_PARTS_NOTE), false);
+    assert.equal(html.includes("*พาร์ทที่ยังไม่ได้อัพเดทสต๊อค"), false);
+    assert.equal(html.includes("Search suppliers"), false);
+    assert.equal(html.includes("Filter suppliers"), false);
     assert.equal(html.includes(">Recent<"), false);
     const tabs = renderToStaticMarkup(
       <SupplierTabs
@@ -78,8 +79,6 @@ describe("dashboard layout", () => {
           { id: "s2", name: "Paracom" },
         ]}
         activeId="all"
-        query=""
-        onQuery={() => undefined}
         onSelect={() => undefined}
       />,
     );
@@ -87,6 +86,7 @@ describe("dashboard layout", () => {
     assert.match(tabs, /All Suppliers/);
     assert.match(tabs, /ShinSung/);
     assert.equal(tabs.includes("Recent"), false);
+    assert.equal(tabs.includes("Search suppliers"), false);
     assert.equal(tabs.includes("<select"), false);
   });
 
@@ -108,6 +108,20 @@ describe("dashboard layout", () => {
     assert.equal(html.includes("Old Name"), false);
     assert.match(html, /<option[^>]*>Tanachot<\/option>/);
     assert.equal(/<option[^>]*>Former Checker<\/option>/.test(html), false);
+  });
+
+  it("blocks save until an active inspector is selected and leaves time and remark optional", () => {
+    const blocked = card("Former Checker", "");
+    assert.match(blocked, /Select Updated by before saving/);
+    assert.match(blocked, /<button[^>]*disabled[^>]*data-testid="save-stock"/);
+    assert.match(blocked, /class="hidden lg:block"/);
+    assert.match(blocked, /Not entered \(1\)/);
+    const ready = card("Tanachot", "");
+    assert.equal(ready.includes("Select Updated by before saving"), false);
+    assert.equal(/<button[^>]*disabled[^>]*data-testid="save-stock"/.test(ready), false);
+    assert.match(ready, /data-testid="save-stock"/);
+    assert.equal(ready.includes("required"), false);
+    assert.match(ready, /<textarea/);
   });
 
   it("selects an active saved name in the dropdown and hides inactive names", () => {

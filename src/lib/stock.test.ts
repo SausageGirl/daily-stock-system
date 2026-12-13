@@ -12,6 +12,7 @@ import {
   acceptQtyDraft,
   assembleBoard,
   collectSaveLines,
+  omitUnsavedInactiveParts,
   compareLines,
   daySignature,
   filterPartLines,
@@ -82,6 +83,90 @@ describe("daily stock rules", () => {
       missingQuantities(day.lines).map((line) => line.partNo),
       ["3650EY3002G"],
     );
+  });
+
+  it("hides a deleted part when the day has no saved line and keeps the snapshot when it does", () => {
+    const retired = parts.map((part) =>
+      part.id === "p2" ? { ...part, isActive: false, partNo: "NEW-NO", partName: "Renamed after delete" } : part,
+    );
+    const unsaved = assembleBoard([shin], retired, []);
+    assert.deepEqual(
+      unsaved[0].lines.map((line) => line.partId),
+      ["p1"],
+    );
+
+    const savedWithoutLine = assembleBoard(
+      [shin],
+      retired,
+      [
+        entry({
+          supplierId: "s1",
+          lines: [
+            { partId: "p1", partNo: "3650EY3002A", partName: "Handle ขาว", sectionLabel: null, sortOrder: 10, qty: 3 },
+          ],
+        }),
+      ],
+    );
+    assert.deepEqual(
+      savedWithoutLine[0].lines.map((line) => line.partId),
+      ["p1"],
+    );
+
+    const savedWithLine = assembleBoard(
+      [shin],
+      retired,
+      [
+        entry({
+          supplierId: "s1",
+          lines: [
+            { partId: "p2", partNo: "3650EY3002G", partName: "Handle เทา", sectionLabel: null, sortOrder: 20, qty: null },
+          ],
+        }),
+      ],
+    );
+    assert.equal(savedWithLine[0].lines[0].partNo, "3650EY3002G");
+    assert.equal(savedWithLine[0].lines[0].partName, "Handle เทา");
+    assert.equal(savedWithLine[0].lines[0].qty, null);
+    assert.equal(
+      savedWithLine[0].lines.some((line) => line.partNo === "NEW-NO" || line.partName === "Renamed after delete"),
+      false,
+    );
+    assert.equal(savedWithLine[0].lines.some((line) => line.partId === "p1"), true);
+    assert.equal(savedWithLine[0].lines.find((line) => line.partId === "p2")?.savedLine, true);
+    assert.equal(unsaved[0].lines[0].savedLine, false);
+
+    const [openDay] = unsaved;
+    const collected = collectSaveLines({
+      ...openDay,
+      lines: [
+        ...openDay.lines,
+        {
+          key: "p2",
+          partId: "p2",
+          partNo: "3650EY3002G",
+          partName: "Handle เทา",
+          sectionLabel: null,
+          sortOrder: 20,
+          qty: null,
+          savedLine: false,
+        },
+      ],
+      drafts: { ...openDay.drafts, p2: "4" },
+    });
+    assert.equal(collected.ok, true);
+    if (!collected.ok) return;
+    const kept = omitUnsavedInactiveParts(collected.lines, [
+      { partId: "p1", savedLine: false },
+      { partId: "p2", savedLine: false },
+    ], new Set(["p2"]));
+    assert.deepEqual(kept.map((line) => line.part_id), ["p1"]);
+    const historical = omitUnsavedInactiveParts(collected.lines, [
+      { partId: "p1", savedLine: false },
+      { partId: "p2", savedLine: true },
+    ], new Set(["p2"]));
+    assert.deepEqual(historical.map((line) => line.part_id), ["p1", "p2"]);
+    assert.equal(historical[1].part_no, "3650EY3002G");
+    assert.equal(historical[1].part_name, "Handle เทา");
   });
 
   it("keeps the snapshot name when the master part is renamed", () => {
@@ -354,6 +439,14 @@ describe("seed and screens", () => {
     assert.equal(sql.split("MHJ64496005").length - 1, 2);
     assert.equal(sql.split("4370EA3011S").length - 1, 2);
     assert.match(sql, /unique \(supplier_id, stock_date\)/);
+    const preserve = readFileSync(
+      new URL("../../supabase/migrations/20261213180000_preserve_saved_part_lines.sql", import.meta.url),
+      "utf8",
+    );
+    assert.match(preserve, /set qty = v_qty/);
+    assert.match(preserve, /and is_active/);
+    assert.equal(preserve.includes("delete from public.stock_lines"), false);
+    assert.match(preserve, /Inactive masters are not inserted|snapshotted part number, name, and section stay/);
     assert.match(sql, /enable row level security/);
     assert.match(sql, /revoke all on table public\.suppliers from anon/);
     assert.equal(sql.includes("for delete"), false);
@@ -383,6 +476,7 @@ describe("seed and screens", () => {
     assert.equal(/\bdelta\b/i.test(source), false);
     assert.equal(source.includes(QTY_RULE) || source.includes("QTY_RULE"), true);
     const dashboard = readFileSync(join(root.pathname, "src/components/dashboard-screen.tsx"), "utf8");
+    const browserClient = readFileSync(join(root.pathname, "src/lib/supabase/client.ts"), "utf8");
     const card = readFileSync(join(root.pathname, "src/components/supplier-day-card.tsx"), "utf8");
     const tabs = readFileSync(join(root.pathname, "src/components/supplier-tabs.tsx"), "utf8");
     const manage = readFileSync(join(root.pathname, "src/components/manage-screen.tsx"), "utf8");
@@ -399,6 +493,8 @@ describe("seed and screens", () => {
     assert.match(dashboard, /sticky/);
     assert.match(dashboard, /text-3xl/);
     assert.match(dashboard, /resolveCountTime/);
+    assert.match(dashboard, /visibilitychange/);
+    assert.match(browserClient, /cache: "no-store"/);
     assert.equal(dashboard.includes("Recent"), false);
     assert.equal(dashboard.includes("Add an inspector"), false);
     assert.equal(dashboard.includes("fetchRecentSupplierIds"), false);

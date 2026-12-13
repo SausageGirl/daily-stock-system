@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { DateBar } from "@/components/date-bar";
 import { SupplierDayCard } from "@/components/supplier-day-card";
 import { SupplierTabs } from "@/components/supplier-tabs";
@@ -10,6 +10,7 @@ import {
   assembleBoard,
   collectSaveLines,
   daySignature,
+  omitUnsavedInactiveParts,
   resolveCountTime,
   type SupplierDay,
 } from "@/lib/stock";
@@ -31,6 +32,11 @@ export function DashboardScreen() {
   const [rowErrors, setRowErrors] = useState<Record<string, string | null>>({});
 
   const dirty = days.some((day) => daySignature(day) !== baselines[day.supplierId]);
+  const dirtyRef = useRef(false);
+  const savingRef = useRef(false);
+  const boardEpoch = useRef(0);
+  dirtyRef.current = dirty;
+  savingRef.current = savingId !== null;
 
   useEffect(() => {
     function onLeave(event: BeforeUnloadEvent) {
@@ -44,27 +50,52 @@ export function DashboardScreen() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    Promise.all([fetchBoardInputs(date), fetchInspectors(true)])
-      .then(([inputs, inspectorRows]) => {
-        if (cancelled) return;
-        const nextDays = assembleBoard(inputs.suppliers, inputs.parts, inputs.entries);
-        setDays(nextDays);
-        setBaselines(Object.fromEntries(nextDays.map((day) => [day.supplierId, daySignature(day)])));
-        setInspectors(inspectorRows.filter((inspector) => inspector.isActive));
-        setConflicts({});
-        setRowErrors({});
-        setSavedId(null);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Could not load stock.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    let request = 0;
+
+    function load(background: boolean) {
+      if (background && (dirtyRef.current || savingRef.current)) return;
+      const token = ++request;
+      const epoch = boardEpoch.current;
+      if (!background) {
+        setLoading(true);
+        setError(null);
+      }
+      Promise.all([fetchBoardInputs(date), fetchInspectors(true)])
+        .then(([inputs, inspectorRows]) => {
+          if (cancelled || token !== request || boardEpoch.current !== epoch) return;
+          if (background && (dirtyRef.current || savingRef.current)) return;
+          const nextDays = assembleBoard(inputs.suppliers, inputs.parts, inputs.entries);
+          setDays(nextDays);
+          setBaselines(Object.fromEntries(nextDays.map((day) => [day.supplierId, daySignature(day)])));
+          setInspectors(inspectorRows.filter((inspector) => inspector.isActive));
+          if (!background) {
+            setConflicts({});
+            setRowErrors({});
+            setSavedId(null);
+          }
+        })
+        .catch((err: unknown) => {
+          if (!cancelled && token === request && !background) {
+            setError(err instanceof Error ? err.message : "Could not load stock.");
+          }
+        })
+        .finally(() => {
+          if (!cancelled && token === request && !background) setLoading(false);
+        });
+    }
+
+    load(false);
+
+    function onVisible() {
+      if (document.visibilityState === "hidden") return;
+      load(true);
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
     return () => {
       cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
     };
   }, [date]);
 
@@ -94,6 +125,7 @@ export function DashboardScreen() {
   }, [days, tab]);
 
   async function reloadSupplier(supplierId: string) {
+    boardEpoch.current += 1;
     const inputs = await fetchSupplierInputs(supplierId, date);
     const [next] = assembleBoard(inputs.suppliers, inputs.parts, inputs.entries);
     if (!next) return;
@@ -114,6 +146,7 @@ export function DashboardScreen() {
       setRowErrors((current) => ({ ...current, [supplierId]: collected.message }));
       return;
     }
+    boardEpoch.current += 1;
     const countTime = resolveCountTime(day.countTime);
     if (countTime !== day.countTime) {
       setDays((current) => current.map((item) => (item.supplierId === supplierId ? { ...item, countTime } : item)));
@@ -121,6 +154,9 @@ export function DashboardScreen() {
     setSavingId(supplierId);
     setRowErrors((current) => ({ ...current, [supplierId]: null }));
     try {
+      const fresh = await fetchSupplierInputs(supplierId, date);
+      const inactiveIds = new Set(fresh.parts.filter((part) => !part.isActive).map((part) => part.id));
+      const lines = omitUnsavedInactiveParts(collected.lines, day.lines, inactiveIds);
       const result = await saveStock({
         supplierId,
         date,
@@ -128,7 +164,7 @@ export function DashboardScreen() {
         inspectorName,
         countTime,
         remark: day.remark,
-        lines: collected.lines,
+        lines,
       });
       if (result.conflict) {
         setConflicts((current) => ({ ...current, [supplierId]: true }));

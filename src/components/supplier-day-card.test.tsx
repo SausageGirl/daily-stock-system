@@ -139,6 +139,8 @@ describe("dashboard layout", () => {
     assert.ok(nameAt >= 0 && nameAt < exportAt && exportAt < tableAt);
     assert.equal(html.includes("Choose a supplier"), false);
     assert.equal(html.includes("Send on LINE"), false);
+    assert.match(html, /Last updated <\/span>13 Dec 2026, 08:41 by Former Checker/);
+    assert.equal(html.includes("by staff1"), false);
   });
 
   it("selects an active saved name in the dropdown and hides inactive names", () => {

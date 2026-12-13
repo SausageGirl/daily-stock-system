@@ -20,6 +20,8 @@ export type ReportBlock = {
   supplierId: string;
   supplierName: string;
   sortOrder: number;
+  /** Selected Updated by inspector for this supplier on the stock date. */
+  updatedBy: string;
   meta: { label: string; value: string }[];
   compared: boolean;
   lines: ReportLine[];
@@ -107,10 +109,12 @@ export function buildReportBlocks(input: {
         ]
       : metaFor(primary ?? day, "");
 
+    const source = primary ?? other ?? day;
     return {
       supplierId: day.supplierId,
-      supplierName: (primary ?? other ?? day).supplierName,
-      sortOrder: (primary ?? other ?? day).sortOrder,
+      supplierName: source.supplierName,
+      sortOrder: source.sortOrder,
+      updatedBy: source.inspectorName.trim(),
       meta,
       compared,
       lines,

@@ -8,7 +8,7 @@ import { ImageIcon } from "@/components/icons";
 import { StockImageDialog } from "@/components/stock-image-dialog";
 import { StockTable } from "@/components/stock-table";
 import { formatBusinessDate } from "@/lib/dates";
-import { imageCardFromDay, stockImageUpdatedText } from "@/lib/stock-image";
+import { imageCardFromDay, stockImageUpdatedText, stockPageUpdateLine } from "@/lib/stock-image";
 
 export function SupplierDayCard({
   day,
@@ -48,11 +48,7 @@ export function SupplierDayCard({
   const savedName = day.inspectorName.trim();
   const savedIsListed = savedName !== "" && activeInspectors.some((inspector) => inspector.name === savedName);
   const dateLabel = formatBusinessDate(date);
-  const updatedByText = !day.savedAt
-    ? "No update yet"
-    : savedName
-      ? `Updated by: ${savedName}`
-      : "Updated by: Not set";
+  const updatedByText = stockPageUpdateLine(day.savedAt, day.inspectorName);
 
   return (
     <section className="card flex flex-col gap-4" aria-label={day.supplierName}>

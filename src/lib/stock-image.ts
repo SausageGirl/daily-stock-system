@@ -16,8 +16,8 @@ export type StockImageCard = {
   supplierName: string;
   date: string;
   dateLabel: string;
-  /** Exactly two lines painted above the part table: vendor : date, then by Updated by. */
-  headerLines: [string, string];
+  /** Three lines painted above the part table: STOCK CHECK, vendor : date, then the stock-page update line. */
+  headerLines: [string, string, string];
   updatedText: string;
   rows: StockImageRow[];
 };
@@ -30,7 +30,24 @@ export function stockImageUpdatedText(savedAt: string | null, updatedBy: string 
   return who ? `Last updated ${when} by ${who}` : `Last updated ${when}`;
 }
 
-/** LINE image / report identity. Exactly these two lines. */
+/** Same update line the stock page shows under the vendor and date. */
+export function stockPageUpdateLine(savedAt: string | null, updatedBy: string | null): string {
+  if (!savedAt) return "No update yet";
+  const who = updatedBy?.trim() ?? "";
+  return who ? `Updated by: ${who}` : "Updated by: Not set";
+}
+
+/** LINE image header. Exactly these three lines. The date appears only on line 2. */
+export function stockImageHeader(
+  supplierName: string,
+  dateLabel: string,
+  savedAt: string | null,
+  updatedBy: string | null,
+): [string, string, string] {
+  return ["STOCK CHECK", `${supplierName} : ${dateLabel}`, stockPageUpdateLine(savedAt, updatedBy)];
+}
+
+/** Report page identity. Unchanged two-line layout; the exported image uses stockImageHeader. */
 export function reportImageHeader(supplierName: string, dateLabel: string, updatedBy: string | null): [string, string] {
   const who = updatedBy?.trim() || "Not set";
   return [`${supplierName} : ${dateLabel}`, `by ${who}`];
@@ -73,7 +90,7 @@ export function imageCardFromDay(
   date: string,
 ): StockImageCard {
   const dateLabel = formatBusinessDate(date);
-  const headerLines = reportImageHeader(day.supplierName, dateLabel, day.inspectorName);
+  const headerLines = stockImageHeader(day.supplierName, dateLabel, day.savedAt, day.inspectorName);
   return {
     supplierName: day.supplierName,
     date,
@@ -96,7 +113,7 @@ export function stockImageFilename(date: string, supplierName: string): string {
 
 export function stockImageShareText(card: StockImageCard): { title: string; text: string } {
   return {
-    title: card.headerLines[0],
+    title: card.headerLines[1],
     text: card.headerLines.join("\n"),
   };
 }

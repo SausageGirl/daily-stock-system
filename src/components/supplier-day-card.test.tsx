@@ -64,9 +64,10 @@ function card(inspectorName = "Former Checker", countTime = "08:30") {
 }
 
 describe("dashboard layout", () => {
-  it("keeps the header as STOCK CHECK and the supplier tabs horizontal", () => {
+  it("keeps the page heading as DAILY STOCK MONITORING and the supplier tabs horizontal", () => {
     const html = renderToStaticMarkup(<DashboardScreen />);
-    assert.match(html, /<h1[^>]*page-title[^>]*>[\s\S]*STOCK CHECK<\/h1>/);
+    assert.match(html, /<h1[^>]*page-title[^>]*>[\s\S]*DAILY STOCK MONITORING<\/h1>/);
+    assert.equal(/<h1[^>]*page-title[^>]*>[\s\S]*STOCK CHECK<\/h1>/.test(html), false);
     assert.equal(html.includes(">Dashboard<"), false);
     assert.match(html, /Stock Date/);
     assert.equal(html.includes("Empty means not entered"), false);

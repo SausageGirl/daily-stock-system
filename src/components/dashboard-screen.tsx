@@ -195,7 +195,7 @@ export function DashboardScreen() {
       <div className="sticky top-0 z-20 -mx-3 flex flex-col gap-3 bg-paper px-3 py-2 print:static md:-mx-4 md:px-4 lg:flex-row lg:items-end lg:justify-between">
         <h1 className="page-title">
           <ClipboardCheckIcon />
-          STOCK CHECK
+          DAILY STOCK MONITORING
         </h1>
         <div className="w-full lg:w-auto lg:min-w-72">
           <DateBar

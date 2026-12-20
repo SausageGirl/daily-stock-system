@@ -123,7 +123,7 @@ export function HistoryScreen({
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-semibold">Stock History</h1>
+        <h1 className="section-title">Stock History</h1>
         <p className="legend mt-1">{QTY_RULE}</p>
       </div>
       <div className="no-print flex flex-wrap gap-4">
@@ -144,7 +144,7 @@ export function HistoryScreen({
             ))}
           </select>
         </label>
-        <label className="field min-w-52 flex-1">
+        <label className="field search-full min-w-52 flex-1">
           <span>Part No.</span>
           <input
             className="input"

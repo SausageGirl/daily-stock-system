@@ -22,12 +22,12 @@ export function ReportBlocks({
           <section key={block.supplierId} className="card flex flex-col gap-3">
             {identity ? (
               <>
-                <h2 className="text-2xl font-semibold">{identity[0]}</h2>
-                <p>{identity[1]}</p>
+                <h2 className="vendor-heading">{identity[0]}</h2>
+                <p className="updated-by">{identity[1]}</p>
               </>
             ) : (
               <>
-                <h2 className="text-2xl font-semibold">{block.supplierName}</h2>
+                <h2 className="vendor-heading">{block.supplierName}</h2>
                 <dl className="grid gap-2 sm:grid-cols-2">
                   {block.meta.map((item) => (
                     <div key={`${block.supplierId}-${item.label}`}>

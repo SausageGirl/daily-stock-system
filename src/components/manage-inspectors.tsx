@@ -99,7 +99,7 @@ export function ManageInspectors() {
                 />
               ) : (
                 <p className="font-semibold">
-                  {row.name} <span className="text-sm font-normal text-muted">Active</span>
+                  {row.name} <span className="text-sm font-medium text-muted">Active</span>
                 </p>
               )}
               <div className="flex flex-wrap gap-2">

@@ -96,7 +96,7 @@ export function ReportScreen({ initialDate }: { initialDate: string }) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Report & Export</h1>
+          <h1 className="section-title">Report & Export</h1>
           <p className="legend mt-1">{QTY_RULE}</p>
         </div>
         <div className="no-print flex flex-wrap gap-2">
@@ -118,7 +118,7 @@ export function ReportScreen({ initialDate }: { initialDate: string }) {
           </button>
           <button
             type="button"
-            className="btn"
+            className="btn btn-export"
             disabled={loading || days.length === 0}
             onClick={() => {
               setImageSupplierId("");
@@ -146,7 +146,7 @@ export function ReportScreen({ initialDate }: { initialDate: string }) {
             ))}
           </select>
         </label>
-        <label className="field min-w-52 flex-1">
+        <label className="field search-full min-w-52 flex-1">
           <span>Part No.</span>
           <input
             className="input"

@@ -30,7 +30,7 @@ export function ManageScreen({ initialTab }: { initialTab: string }) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-semibold">Supplier & Part Management</h1>
+        <h1 className="section-title">Supplier & Part Management</h1>
         <p className="legend mt-1">
           Staff can change suppliers, parts, and inspector names. Only an admin can change accounts.
         </p>

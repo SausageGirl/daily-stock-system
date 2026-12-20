@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { ClipboardCheckIcon } from "@/components/icons";
 import { SetupMessage } from "@/components/setup-message";
 import { loginFormError, safeLoginMessage, usernameToEmail } from "@/lib/auth";
 import { publicSupabaseEnv } from "@/lib/env";
@@ -83,7 +84,10 @@ export function LoginForm({ disabled }: { disabled: boolean }) {
       <form className="card w-full max-w-md" onSubmit={(event) => void onSubmit(event)}>
         <div className="h-1 -mx-4 -mt-4 mb-5 rounded-t-lg bg-brand" />
         <p className="lg-mark inline-block">LG</p>
-        <h1 className="mt-4 text-2xl font-semibold">Daily Stock</h1>
+        <h1 className="page-title mt-4">
+          <ClipboardCheckIcon />
+          STOCK CHECK
+        </h1>
         <p className="mt-1 text-muted">Morning stock check for local purchasing.</p>
         <div className="mt-6 flex flex-col gap-4">
           <label className="field">

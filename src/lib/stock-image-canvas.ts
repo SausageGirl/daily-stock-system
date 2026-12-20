@@ -1,6 +1,6 @@
 import { STOCK_IMAGE_COLUMNS, type StockImageCard, type StockImageRow } from "@/lib/stock-image";
 
-const FONT_STACK_FALLBACK = '"IBM Plex Sans", "IBM Plex Sans Thai", "Noto Sans Thai", Tahoma, sans-serif';
+const FONT_STACK_FALLBACK = 'Inter, "Noto Sans Thai", Tahoma, sans-serif';
 
 const WIDTH = 720;
 const OUTER = 16;

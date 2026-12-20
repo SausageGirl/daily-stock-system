@@ -81,19 +81,32 @@ describe("stock image card", () => {
     assert.equal(card.updatedText, "Last updated 13 Dec 2026, 08:15 by Tanachot");
     assert.equal(card.updatedText.includes("staff1"), false);
     assert.equal(card.updatedText.includes("Morning"), false);
-    assert.deepEqual(card.headerLines, ["Ducksung : 13 Dec 2026", "by Tanachot"]);
+    assert.deepEqual(card.headerLines, ["STOCK CHECK", "Ducksung : 13 Dec 2026", "Updated by: Tanachot"]);
     assert.equal(card.headerLines.some((line) => line.includes("Last updated")), false);
     assert.equal(card.headerLines.some((line) => line.includes("staff1")), false);
+    assert.equal(card.headerLines.filter((line) => line.includes("13 Dec 2026")).length, 1);
     const last = card.rows.filter((row) => row.kind === "part").at(-1);
     assert.equal(last && last.kind === "part" ? last.qty : "", "9");
   });
 
-  it("gives dashboard and report images the same two header lines", () => {
+  it("gives dashboard and report images the same three header lines", () => {
     const card = imageCardFromDay(day, "2026-12-13");
-    assert.deepEqual(card.headerLines, ["Ducksung : 13 Dec 2026", "by Tanachot"]);
+    assert.deepEqual(card.headerLines, ["STOCK CHECK", "Ducksung : 13 Dec 2026", "Updated by: Tanachot"]);
     const share = stockImageShareText(card);
     assert.equal(share.title, "Ducksung : 13 Dec 2026");
-    assert.equal(share.text, "Ducksung : 13 Dec 2026\nby Tanachot");
+    assert.equal(share.text, "STOCK CHECK\nDucksung : 13 Dec 2026\nUpdated by: Tanachot");
+  });
+
+  it("uses No update yet when this date has no save", () => {
+    const card = imageCardFromDay({ ...day, savedAt: null, inspectorName: "" }, "2026-12-20");
+    assert.deepEqual(card.headerLines, ["STOCK CHECK", "Ducksung : 20 Dec 2026", "No update yet"]);
+    assert.equal(card.headerLines.some((line) => line.includes("Updated by")), false);
+  });
+
+  it("uses the saved inspector name and not a hardcoded person", () => {
+    const card = imageCardFromDay({ ...day, supplierName: "ShinSung", inspectorName: "Suphreeya" }, "2026-12-13");
+    assert.deepEqual(card.headerLines, ["STOCK CHECK", "ShinSung : 13 Dec 2026", "Updated by: Suphreeya"]);
+    assert.equal(card.headerLines.some((line) => line.includes("Tanachot")), false);
   });
 
   it("says not saved yet when this date has no save", () => {
@@ -106,10 +119,10 @@ describe("stock image card", () => {
     assert.equal(stockImageFilename("2026-12-13", "  "), "lg-daily-stock-2026-12-13-supplier.png");
     const share = stockImageShareText(imageCardFromDay(day, "2026-12-13"));
     assert.equal(share.title, "Ducksung : 13 Dec 2026");
-    assert.equal(share.text, "Ducksung : 13 Dec 2026\nby Tanachot");
+    assert.equal(share.text, "STOCK CHECK\nDucksung : 13 Dec 2026\nUpdated by: Tanachot");
   });
 
-  it("paints vendor : date, by Updated by, and the four-column table", async () => {
+  it("paints STOCK CHECK, vendor : date, the stock-page update line, and the four-column table", async () => {
     const painted: string[] = [];
     const canvas = {
       width: 0,
@@ -146,8 +159,9 @@ describe("stock image card", () => {
     };
     await renderStockImage(canvas as unknown as HTMLCanvasElement, imageCardFromDay(day, "2026-12-13"));
     assert.deepEqual(painted, [
+      "STOCK CHECK",
       "Ducksung : 13 Dec 2026",
-      "by Tanachot",
+      "Updated by: Tanachot",
       "No.",
       "Part No.",
       "Part Name",
@@ -170,6 +184,8 @@ describe("stock image card", () => {
     assert.equal(painted.some((line) => line.includes("Last updated")), false);
     assert.equal(painted.some((line) => line.includes("staff1")), false);
     assert.equal(painted.includes("Morning round"), false);
+    assert.equal(painted.filter((line) => line.includes("13 Dec 2026")).length, 1);
+    assert.equal(painted.some((line) => line.startsWith("by ")), false);
     assert.ok(canvas.width >= 720);
     assert.ok(canvas.height > 200);
   });

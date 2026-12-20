@@ -6,7 +6,7 @@ const WIDTH = 720;
 const OUTER = 16;
 const PAD = 24;
 function headerHeight(lineCount: number): number {
-  return lineCount <= 2 ? 96 : 118;
+  return lineCount <= 2 ? 96 : 124;
 }
 const TABLE_HEAD = 40;
 const SECTION_H = 34;
@@ -145,9 +145,9 @@ export async function renderStockImage(canvas: HTMLCanvasElement, card: StockIma
           { size: 16, weight: 600, color: "#5e5e5e", y: OUTER + 58 },
         ]
       : [
-          { size: 26, weight: 700, color: "#1c1c1c", y: OUTER + 22 },
-          { size: 15, weight: 600, color: "#5e5e5e", y: OUTER + 56 },
-          { size: 14, weight: 500, color: "#5e5e5e", y: OUTER + 80 },
+          { size: 26, weight: 700, color: "#a50034", y: OUTER + 20 },
+          { size: 18, weight: 600, color: "#1c1c1c", y: OUTER + 54 },
+          { size: 15, weight: 500, color: "#4a4a4a", y: OUTER + 82 },
         ];
   ctx.textAlign = "left";
   ctx.textBaseline = "top";

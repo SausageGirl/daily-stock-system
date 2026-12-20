@@ -1,17 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Sans_Thai } from "next/font/google";
+import { Inter, Noto_Sans_Thai } from "next/font/google";
 import "./globals.css";
 
-const plex = IBM_Plex_Sans({
+const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-plex",
+  variable: "--font-inter",
 });
 
-const plexThai = IBM_Plex_Sans_Thai({
+const notoThai = Noto_Sans_Thai({
   subsets: ["thai"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-plex-thai",
+  variable: "--font-noto-thai",
 });
 
 export const metadata: Metadata = {
@@ -26,13 +26,14 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: "#A50034",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${plex.variable} ${plexThai.variable} antialiased`}>{children}</body>
+      <body className={`${inter.variable} ${notoThai.variable} antialiased`}>{children}</body>
     </html>
   );
 }

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { DateBar } from "@/components/date-bar";
+import { ClipboardCheckIcon } from "@/components/icons";
 import { SupplierDayCard } from "@/components/supplier-day-card";
 import { SupplierTabs } from "@/components/supplier-tabs";
 import { fetchBoardInputs, fetchInspectors, fetchSupplierInputs, saveStock } from "@/lib/api";
@@ -191,26 +192,29 @@ export function DashboardScreen() {
 
   return (
     <div className="relative flex flex-col">
-      <h1 className="sticky top-0 z-20 -mx-4 bg-paper px-4 py-2 text-3xl font-semibold print:static md:pr-96">
-        Dashboard
-      </h1>
-      <div className="z-30 mt-4 md:absolute md:top-0 md:right-0 md:mt-0">
-        <DateBar
-          label="Stock date"
-          value={date}
-          onChange={requestDate}
-          onToday={() => requestDate(bangkokDate())}
-        />
+      <div className="sticky top-0 z-20 -mx-3 flex flex-col gap-3 bg-paper px-3 py-2 print:static md:-mx-4 md:px-4 lg:flex-row lg:items-end lg:justify-between">
+        <h1 className="page-title">
+          <ClipboardCheckIcon />
+          STOCK CHECK
+        </h1>
+        <div className="w-full lg:w-auto lg:min-w-72">
+          <DateBar
+            label="Stock Date"
+            value={date}
+            onChange={requestDate}
+            onToday={() => requestDate(bangkokDate())}
+          />
+        </div>
       </div>
 
-      <div className="mt-5 flex flex-col gap-5 md:mt-12">
+      <div className="mt-4 flex flex-col gap-5">
         <SupplierTabs
           suppliers={days.map((day) => ({ id: day.supplierId, name: day.supplierName }))}
           activeId={tab}
           onSelect={setTab}
         />
 
-        <label className="field max-w-sm">
+        <label className="field search-full">
           <span>Part</span>
           <input
             className="input"

@@ -12,7 +12,7 @@ export function DateBar({
   onToday?: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-end gap-2">
+    <div className="date-bar">
       <label className="field">
         <span>{label}</span>
         <input

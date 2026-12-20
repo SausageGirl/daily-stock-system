@@ -4,8 +4,10 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { acceptQtyDraft, missingFromDrafts, type SupplierDay } from "@/lib/stock";
 import type { InspectorRecord } from "@/lib/types";
+import { ImageIcon } from "@/components/icons";
 import { StockImageDialog } from "@/components/stock-image-dialog";
 import { StockTable } from "@/components/stock-table";
+import { formatBusinessDate } from "@/lib/dates";
 import { imageCardFromDay, stockImageUpdatedText } from "@/lib/stock-image";
 
 export function SupplierDayCard({
@@ -45,21 +47,32 @@ export function SupplierDayCard({
   const activeInspectors = inspectors.filter((inspector) => inspector.isActive);
   const savedName = day.inspectorName.trim();
   const savedIsListed = savedName !== "" && activeInspectors.some((inspector) => inspector.name === savedName);
+  const dateLabel = formatBusinessDate(date);
+  const updatedByText = !day.savedAt
+    ? "No update yet"
+    : savedName
+      ? `Updated by: ${savedName}`
+      : "Updated by: Not set";
 
   return (
     <section className="card flex flex-col gap-4" aria-label={day.supplierName}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-end gap-3">
-          <h2 className="text-2xl font-semibold">{day.supplierName}</h2>
-          {!day.supplierActive ? <p className="text-sm text-muted">Hidden from new dates. This saved day stays.</p> : null}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="page-title">STOCK CHECK</h2>
+          <p className="vendor-heading mt-1">
+            {day.supplierName} : {dateLabel}
+          </p>
+          <p className="updated-by">{updatedByText}</p>
+          {!day.supplierActive ? <p className="mt-1 text-sm text-muted">Hidden from new dates. This saved day stays.</p> : null}
         </div>
         {day.lines.length > 0 ? (
           <button
             type="button"
-            className="btn btn-small no-print shrink-0"
+            className="btn btn-export no-print shrink-0 self-start"
             aria-label={`Export image for ${day.supplierName}`}
             onClick={() => setImageOpen(true)}
           >
+            <ImageIcon />
             Export image
           </button>
         ) : null}
@@ -161,7 +174,7 @@ export function SupplierDayCard({
         </label>
       </div>
 
-      <p className="text-sm">
+      <p className="text-sm font-medium">
         <span className="meta-label">Last updated </span>
         {stockImageUpdatedText(day.savedAt, day.inspectorName).replace(/^Last updated /, "")}
       </p>

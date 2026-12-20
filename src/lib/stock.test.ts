@@ -547,7 +547,8 @@ describe("seed and screens", () => {
     assert.equal(dashboard.includes("Search suppliers"), false);
     assert.equal(dashboard.includes("Filter suppliers"), false);
     assert.match(dashboard, /sticky/);
-    assert.match(dashboard, /text-3xl/);
+    assert.match(dashboard, /STOCK CHECK/);
+    assert.match(dashboard, /page-title/);
     assert.match(dashboard, /resolveCountTime/);
     assert.match(dashboard, /visibilitychange/);
     assert.match(dashboard, /dashboardPartLines/);

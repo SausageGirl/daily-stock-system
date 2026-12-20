@@ -64,9 +64,11 @@ function card(inspectorName = "Former Checker", countTime = "08:30") {
 }
 
 describe("dashboard layout", () => {
-  it("keeps the header as Dashboard and the supplier tabs horizontal", () => {
+  it("keeps the header as STOCK CHECK and the supplier tabs horizontal", () => {
     const html = renderToStaticMarkup(<DashboardScreen />);
-    assert.match(html, /<h1[^>]*sticky[^>]*text-3xl[^>]*>Dashboard<\/h1>/);
+    assert.match(html, /<h1[^>]*page-title[^>]*>[\s\S]*STOCK CHECK<\/h1>/);
+    assert.equal(html.includes(">Dashboard<"), false);
+    assert.match(html, /Stock Date/);
     assert.equal(html.includes("Empty means not entered"), false);
     assert.equal(html.includes("*พาร์ทที่ยังไม่ได้อัพเดทสต๊อค"), false);
     assert.equal(html.includes("Search suppliers"), false);
@@ -127,20 +129,43 @@ describe("dashboard layout", () => {
     assert.match(ready, /<textarea/);
   });
 
-  it("puts Export image on the same line as the vendor name, aligned to the right", () => {
+  it("shows the vendor header and keeps Export image with the vendor, aligned to the right", () => {
     const html = card();
-    assert.match(
-      html,
-      /<div class="flex items-center justify-between gap-3"><div class="flex min-w-0 flex-wrap items-end gap-3"><h2 class="text-2xl font-semibold">ShinSung<\/h2><\/div><button type="button" class="btn btn-small no-print shrink-0" aria-label="Export image for ShinSung">Export image<\/button><\/div>/,
-    );
-    const nameAt = html.indexOf(">ShinSung<");
+    assert.match(html, /STOCK CHECK/);
+    assert.match(html, /ShinSung : 13 Dec 2026/);
+    assert.match(html, /Updated by: Former Checker/);
+    const nameAt = html.indexOf("ShinSung : 13 Dec 2026");
     const exportAt = html.indexOf("Export image");
     const tableAt = html.indexOf("<table");
     assert.ok(nameAt >= 0 && nameAt < exportAt && exportAt < tableAt);
+    assert.match(html, /btn-export/);
     assert.equal(html.includes("Choose a supplier"), false);
     assert.equal(html.includes("Send on LINE"), false);
     assert.match(html, /Last updated <\/span>13 Dec 2026, 08:41 by Former Checker/);
     assert.equal(html.includes("by staff1"), false);
+  });
+
+  it("shows a clear empty state when the supplier has no update yet", () => {
+    const html = renderToStaticMarkup(
+      <SupplierDayCard
+        day={{ ...day, savedAt: null, updatedAt: null, inspectorName: "" }}
+        date="2026-12-13"
+        inspectors={inspectors}
+        partQuery=""
+        saving={false}
+        conflict={false}
+        justSaved={false}
+        error={null}
+        onDraft={() => undefined}
+        onInspector={() => undefined}
+        onCountTime={() => undefined}
+        onRemark={() => undefined}
+        onSave={() => undefined}
+        onReload={() => undefined}
+      />,
+    );
+    assert.match(html, /No update yet/);
+    assert.equal(html.includes("Updated by: Not set"), false);
   });
 
   it("selects an active saved name in the dropdown and hides inactive names", () => {

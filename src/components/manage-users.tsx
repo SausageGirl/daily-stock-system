@@ -71,7 +71,7 @@ export function ManageUsers() {
     <div className="flex flex-col gap-10">
       <section className="flex flex-col gap-4" aria-labelledby="accounts-heading">
         <div>
-          <h2 id="accounts-heading" className="text-lg font-semibold">
+          <h2 id="accounts-heading" className="section-title text-xl">
             Accounts
           </h2>
           <p className="legend mt-1">Create a username and password, set Admin or Staff, or disable an account.</p>

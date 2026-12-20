@@ -135,13 +135,13 @@ export function StockImageDialog({
         aria-labelledby="stock-image-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+        <div className="dialog-chrome flex items-start justify-between gap-3 px-5 py-4">
           <div>
             <h2 id="stock-image-title" className="text-lg font-semibold">
               Stock image
             </h2>
             {card.headerLines.map((line, index) => (
-              <p key={`${index}-${line}`} className={index === 0 ? "legend mt-1" : "text-sm"}>
+              <p key={`${index}-${line}`} className={index === 0 ? "mt-1 text-sm font-medium" : "text-sm"}>
                 {line}
               </p>
             ))}
